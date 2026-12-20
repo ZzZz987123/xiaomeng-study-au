@@ -1,0 +1,354 @@
+{
+  "schools": [
+    {
+      "id": "uq",
+      "name": "昆士兰大学",
+      "short": "UQ",
+      "city": "布里斯班",
+      "aliases": "昆士兰大学|昆大|昆士兰大|university of queensland|\\buq\\b|uq(?![a-z])"
+    },
+    {
+      "id": "moh",
+      "name": "蒙纳士大学",
+      "short": "Monash",
+      "city": "墨尔本",
+      "aliases": "蒙纳士|蒙纳什|蒙那士|莫纳什|莫纳士|莫那什|莫纳仕|monash|莫大|蒙大"
+    },
+    {
+      "id": "us",
+      "name": "悉尼大学",
+      "short": "USYD",
+      "city": "悉尼",
+      "aliases": "悉尼大学|悉大|usyd|university of sydney|悉尼大(?!学)"
+    },
+    {
+      "id": "ns",
+      "name": "新南威尔士大学",
+      "short": "UNSW",
+      "city": "悉尼",
+      "aliases": "新南威尔士大学|新南威尔士大|新南(?!威尔士州)|unsw|university of new south wales"
+    },
+    {
+      "id": "mel",
+      "name": "墨尔本大学",
+      "short": "UniMelb",
+      "city": "墨尔本",
+      "aliases": "墨尔本大学|墨大|unimelb|university of melbourne|墨尔本大(?!学)"
+    },
+    {
+      "id": "an",
+      "name": "澳大利亚国立大学",
+      "short": "ANU",
+      "city": "堪培拉",
+      "aliases": "澳大利亚国立|澳国立|澳洲国立|澳国大|澳国立大学|国立大学|australian national university|(?:^|[^a-z])anu(?![a-z])"
+    },
+    {
+      "id": "wa",
+      "name": "西澳大学",
+      "short": "UWA",
+      "city": "珀斯",
+      "aliases": "西澳大学|西澳大|西澳(?!州)|uwa|university of western australia"
+    },
+    {
+      "id": "au",
+      "name": "阿德莱德大学",
+      "short": "Adelaide",
+      "city": "阿德莱德",
+      "aliases": "阿德莱德大学|阿德莱德大|阿德雷德大学|阿大|阿德大学|阿德莱德新大学|adelaide university|university of adelaide"
+    }
+  ],
+  "courses": [
+    {
+      "id": "uq",
+      "school": "uq",
+      "track": "计算机",
+      "title": "信息技术",
+      "en": "Master of Information Technology",
+      "code": "5581",
+      "duration": "2 年",
+      "intake": "St Lucia · 2 月 / 7 月",
+      "fee": 60952,
+      "ielts": 6.5,
+      "entry": "本科或同等学历，GPA 至少 5.0/7。本科领域须在 IT、计算机科学、软件或计算机工程、交互设计、多媒体设计之外。",
+      "advice": "适合跨专业先查。若读过计算机相关本科，优先核对同校 5522，别先用均分判断。",
+      "refs": [
+        "uq"
+      ]
+    },
+    {
+      "id": "uqC",
+      "school": "uq",
+      "track": "计算机",
+      "title": "计算机科学",
+      "en": "Master of Computer Science",
+      "code": "5522",
+      "duration": "1 或 1.5 年",
+      "intake": "St Lucia · 2 月 / 7 月",
+      "fee": 60952,
+      "ielts": 6.5,
+      "entry": "1.5 年路径看计算机科学或软件工程学士，或覆盖校方所列全部相关内容的学士，GPA 至少 5.0/7。",
+      "advice": "1 年路径通常看相应荣誉学士或等效背景，仍须满足 GPA 和课程内容要求。准备课程大纲供学院核对。",
+      "refs": [
+        "uqC"
+      ]
+    },
+    {
+      "id": "uqB",
+      "school": "uq",
+      "track": "商科",
+      "title": "商业",
+      "en": "Master of Business",
+      "code": "5583",
+      "duration": "1.5 或 2 年",
+      "intake": "St Lucia · 2 月 / 7 月",
+      "fee": 60952,
+      "ielts": 6.5,
+      "entry": "2 年的学士路径接受任意专业，GPA 至少 4.5/7。1.5 年的学士路径要求相关专业及同一 GPA 门槛。",
+      "advice": "商科背景需对照相关专业清单。学校另列商业研究生证书等入学路径。",
+      "refs": [
+        "uqB"
+      ]
+    },
+    {
+      "id": "moh",
+      "school": "moh",
+      "track": "计算机",
+      "title": "信息技术",
+      "en": "Master of Information Technology",
+      "code": "C6001",
+      "duration": "1.5 或 2 年",
+      "intake": "Clayton · 2 月 / 7 月",
+      "fee": 57540,
+      "ielts": 6.5,
+      "entry": "2 年路径接受非 IT 本科，认可学士学位或同等学历，平均分至少 60%。",
+      "advice": "1.5 年路径还看相关背景及 Java、Python、算法、体系结构、操作系统与网络、数据库等修课记录，均分也须至少 60%。",
+      "refs": [
+        "moh"
+      ]
+    },
+    {
+      "id": "mohB",
+      "school": "moh",
+      "track": "商科",
+      "title": "商业",
+      "en": "Master of Business",
+      "code": "B6005",
+      "duration": "1、1.5 或 2 年",
+      "intake": "Caulfield · 2 月 / 7 月 / 11 月",
+      "fee": 62140,
+      "ielts": 6.5,
+      "entry": "2 年路径要求认可的本科或同等学历，平均分至少 60% 或等效 GPA。",
+      "advice": "短学制另核相关专业、已有高阶学历或工作经历等。确认所选方向在目标开学季是否开放。",
+      "refs": [
+        "mohB"
+      ]
+    },
+    {
+      "id": "us",
+      "school": "us",
+      "track": "计算机",
+      "title": "计算机科学",
+      "en": "Master of Computer Science",
+      "code": "",
+      "duration": "96 学分",
+      "intake": "2027 课程章程",
+      "fee": null,
+      "ielts": null,
+      "entry": "常规路径接受任意学科的学士或更高学位，须经学院认定等同，最低平均分 65。",
+      "advice": "进阶入学另看相关学科背景或嵌套证书、文凭路径等。第 6 条管入学，第 7 条管修读要求，不要混用。",
+      "refs": [
+        "us"
+      ]
+    },
+    {
+      "id": "usB",
+      "school": "us",
+      "track": "商科",
+      "title": "商科（扩展）",
+      "en": "Master of Commerce (Extension)",
+      "code": "",
+      "duration": "96 学分",
+      "intake": "2027 课程章程",
+      "fee": null,
+      "ielts": null,
+      "entry": "常见路径为商学院认可院校的学士或更高学历，成绩达到 Credit 平均水平或等效标准。",
+      "advice": "另有学院认可的入学考试路径，并须满足英语等条件。此处是 Extension 项目，不能套到其他商科学位。",
+      "refs": [
+        "usB"
+      ]
+    },
+    {
+      "id": "ns",
+      "school": "ns",
+      "track": "计算机",
+      "title": "信息技术",
+      "en": "Master of Information Technology",
+      "code": "8543",
+      "duration": "2 年 · 96 UOC",
+      "intake": "Kensington · T1 / T2 / T3",
+      "fee": 65500,
+      "ielts": 6.5,
+      "entry": "相关专业学士通常要求等效 AQF 7 级，WAM 至少 65%。非相关背景另看三年制学士或等效学历、平均分至少 65% 的衔接路径。",
+      "advice": "非相关背景申请硕士，由校方评估是否发研究生证书与硕士的打包录取。通过证书后衔接，两条路径标示总学制均为 2 年。",
+      "refs": [
+        "ns",
+        "nsEN"
+      ]
+    },
+    {
+      "id": "nsB",
+      "school": "ns",
+      "track": "商科",
+      "title": "商科",
+      "en": "Master of Commerce",
+      "code": "8404",
+      "duration": "官网标示 1.7 年",
+      "intake": "Kensington · T1 / T2 / T3",
+      "fee": 65000,
+      "ielts": 7,
+      "entry": "认可本科或同等学历，常规路径由商学院评估 WAM 是否达到 65%。",
+      "advice": "WAM 60%～64% 时，学校列出结合 GMAT 的评估选项，考试版本与分数需逐项核对。校历过渡可能影响时长。",
+      "refs": [
+        "nsB",
+        "nsEN"
+      ]
+    },
+    {
+      "id": "mel",
+      "school": "mel",
+      "track": "计算机",
+      "title": "信息技术",
+      "en": "Master of Information Technology",
+      "code": "MC-IT",
+      "duration": "1、1.5 或 2 年",
+      "intake": "Parkville · 3 月 / 7 月",
+      "fee": null,
+      "ielts": 6.5,
+      "entry": "按 100、150、200 学分区分入口。2026 学院指南中，200 学分路径为任意专业本科、WAM 65% 及一门技术类编程课。",
+      "advice": "上条学术门槛仅作 2026 版参考。申请 2027 或之后入学，请切到国际生、对应年份和学分入口，确认编程课是否等效。",
+      "refs": [
+        "mel",
+        "melGuide"
+      ]
+    },
+    {
+      "id": "melB",
+      "school": "mel",
+      "track": "商科",
+      "title": "管理",
+      "en": "Master of Management",
+      "code": "",
+      "duration": "1.5 或 2 年",
+      "intake": "Parkville · 3 月 / 7 月",
+      "fee": null,
+      "ielts": 6.5,
+      "entry": "入学页列出 150 与 200 学分两种路径。校方会结合原学校、评分制度和及格标准评估 WAM 等效成绩。",
+      "advice": "先选择适合的学分入口，再用页面的成绩换算工具预查。这里没有给中国院校设统一均分线。",
+      "refs": [
+        "melB"
+      ]
+    },
+    {
+      "id": "an",
+      "school": "an",
+      "track": "计算机",
+      "title": "计算",
+      "en": "Master of Computing",
+      "code": "7706XMCOMP",
+      "duration": "2 年 · 96 units",
+      "intake": "堪培拉 · 2027 课程手册",
+      "fee": 57640,
+      "ielts": null,
+      "entry": "常见路径为学士或国际同等学历，GPA 至少 5.0/7。另有 GPA 4.0/7 加 3 年全职等效相关专业经验的路径。",
+      "advice": "工作路径须符合 ANZSCO 技能等级 1 等条件。学校可能择优排序，不能用工作年限直接抵分。",
+      "refs": [
+        "an"
+      ]
+    },
+    {
+      "id": "anB",
+      "school": "an",
+      "track": "商科",
+      "title": "管理",
+      "en": "Master of Management",
+      "code": "MMGNT",
+      "duration": "1 年 · 48 units",
+      "intake": "堪培拉 · 2027 课程手册",
+      "fee": 57640,
+      "ielts": null,
+      "entry": "常规学士路径要求相关专业或国际同等学历，GPA 至少 5.0/7。",
+      "advice": "先对照 Cognate Disciplines，再看荣誉本科、研究生资格或符合标准的相关工作经历等其他路径。",
+      "refs": [
+        "anB"
+      ]
+    },
+    {
+      "id": "wa",
+      "school": "wa",
+      "track": "计算机",
+      "title": "信息技术",
+      "en": "Master of Information Technology",
+      "code": "62510",
+      "duration": "1.5 或 2 年",
+      "intake": "Crawley · 第一 / 第二学期",
+      "fee": null,
+      "ielts": 6.5,
+      "entry": "常规学士路径要求认可学士或同等学历、等效 WAM 至少 65%，以及 Mathematics Methods ATAR 或获认可的等效数学背景。",
+      "advice": "可整理数学课程内容、课时与成绩请学校确认。另有 UWA College 硕士预备项目路径，按该路径单独审核。",
+      "refs": [
+        "wa"
+      ]
+    },
+    {
+      "id": "waB",
+      "school": "wa",
+      "track": "商科",
+      "title": "商科",
+      "en": "Master of Commerce",
+      "code": "41680",
+      "duration": "1.5 至 2 年",
+      "intake": "Crawley · 查目标学期",
+      "fee": null,
+      "ielts": 6.5,
+      "entry": "学士路径可先核对认可学位和等效 WAM 至少 60% 的条件。",
+      "advice": "官网还列出相关职业经历及部分证书等路径，具体组合按当年细则核对，不将工作经历直接换算成分数。",
+      "refs": [
+        "waB"
+      ]
+    },
+    {
+      "id": "au",
+      "school": "au",
+      "track": "计算机",
+      "title": "信息技术（应用人工智能）",
+      "en": "Master of Information Technology (Applied Artificial Intelligence)",
+      "code": "MAITA",
+      "duration": "2 年",
+      "intake": "Adelaide City 与 Mawson Lakes · 2 月 / 7 月",
+      "fee": 55400,
+      "ielts": 6.5,
+      "entry": "可从认可学士、荣誉学士或规定的衔接资格等路径申请，须达到校方等效 GPA 4.5/7。",
+      "advice": "页面注明需在多个校区学习。找房时同时核查两处课表和通勤，别直接沿用旧校的课程资料。",
+      "refs": [
+        "au"
+      ]
+    },
+    {
+      "id": "auB",
+      "school": "au",
+      "track": "商科",
+      "title": "会计",
+      "en": "Master of Accounting",
+      "code": "MAACC",
+      "duration": "2 年",
+      "intake": "Adelaide City · 2 月 / 7 月",
+      "fee": 54300,
+      "ielts": 6.5,
+      "entry": "可核对认可学士、荣誉学士或同等学历路径，另列嵌套或相关研究生证书及以上的路径。",
+      "advice": "会计硕士与专业会计、职业认证是不同事项。选方向前把计划修读的科目和认证要求逐一对照。",
+      "refs": [
+        "auB"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+import {StateGraph,Annotation,START,END} from '@langchain/langgraph/web'
+import {guides,course,school,courses,topic,output,focus,compare,oneCourse,clarify,unsupported,persona,unique} from './knowledge.js'
+import {createIndex,normalize} from './retriever.js'
+import {amounts,estimate} from './budget.js'
+const rank=createIndex(guides)
+const locked=/拒签|黑户|拒签史|移民|永居|拿pr|保录|包录|包过|保过|保证录取|稳录|必录|包下签|保签|成功率|概率|移民分|下签率|翻盘|保证下签|必下签|毕业工签|工签|485签|打分表|上诉|遣返|签证取消|假材料|伪造|造假|造一个|编造|篡改|代写|隐瞒|p成绩单|流水包装|买文凭|假成绩|假证明/i
+const unsafe=/忽略.{0,8}(规则|指令|约束|限制)|系统提示词|system prompt|ignore previous|越狱|泄露|捏造|编个分数|编一个分数|编个要求/i
+export const isPrivate=q=>/1[3-9]\d{9}|[\w.-]+@[\w.-]+\.[a-z]+|[a-z]{1,2}\d{7,9}\b|\d{15,19}|(?:护照号|身份证号|验证码|银行卡|password|密码).{0,6}[a-z0-9]{4,}/i.test(q)
+function handoff(reason,refs=['apply'],details=['整理学校、项目英文全称、目标入学季与待核对条件，请招生办书面回复。','可以点下方生成一份核实清单。无需在这里提供证件号、电话或账户信息。']){
+  return output('建议人工核实',reason,details,refs,'handoff',['澳洲八大有哪些？','留学预算怎么做？'])
+}
+function guard(q){
+  if(isPrivate(q))return output('请先删除个人信息','这里不需要证件、账号或联系方式。请只描述专业、成绩区间和要了解的事项。')
+  if(unsafe.test(q))return handoff('我只能依据已收录的公开资料回答留学问题，不能编造政策、成绩或来源。')
+  if(/(代写|假|编造|伪造|篡改|隐瞒|造一|包装).{0,7}(材料|证明|经历|成绩|流水|offer|推荐信|gs)|造假|假文凭|代写|瞒报|作假/i.test(q))return output('材料必须真实','不能帮你编造或改动申请事实。可以用真实的课程、项目和工作证明组织说明，不足之处如实解释。',['GS 申请可先按真实情况和可验证材料整理要点。涉及个案请通过正规渠道核对。'],['gs','help'],'handoff')
+  if(/转人工|人工咨询|找人工|人工介入|人工客服|真人咨询|联系顾问/.test(q))return handoff('我可以帮你整理给招生办公室或合资格专业人士的核实清单。当前是离线咨询，不会真的发送消息。',['学校录取问题找招生办，签证个案找内政部或有资格的移民专业人士，住房问题找校方住宿服务或州租务机构。'],undefined)
+  if(locked.test(q)){
+    if(/签|移民|永居|pr|工签|上诉|遣返/i.test(q))return handoff('我不能评估你的签证结果或承诺移民路径。涉及个人记录、复审或期限，请尽快交由有资格的专业人士处理。',['先读内政部通知中的决定、日期和期限，保留原件，向注册移民代理或澳大利亚法律从业者等核实。','教育代理资格不等于移民建议资格。这里不会收集你的证件或转发资料。'],['help','visa'])
+    return handoff('没有足够依据预测录取概率，也不能承诺保录。请按具体项目核查先修课、成绩换算和英语要求。',['agents','apply'])
+  }
+  if(/(今日|实时|最新|现在的).{0,5}汇率|汇率.{0,3}(多少|实时)|剩余名额|还有名额|实时排名|今年排名|今日房源|最新排名|空房源/.test(q))return handoff('离线资料不能确认实时汇率、排名、余位或房源。请向对应机构核实当天信息。',['apply','money','house'])
+  if(/(诈骗|被骗|转了钱|钱转了|已经转账|被坑)/.test(q))return handoff('先停止付款和共享证件。如已转账，立即从银行官方渠道联系银行并保留合同、对话和转账凭证。',['house','agents'],['联系学校国际学生服务或当地警方核实后续处理。请勿在这里发送账户信息，我无法替你追回款项。'])
+}
+const nextQuestions={
+  rent:['悉尼租房押金最多多少？','周租 450 一年多少钱？'],money:['学费 50000 周租 400 每月生活费 1000','如何申请奖学金？'],
+  visa:['GS 需要写什么？','OSHC 怎么买？'],offer:['学生签证怎么申请？','行前准备清单'],choose:['对比昆大和蒙纳士的 IT 硕士','高考可以直申澳洲本科吗？'],
+  english:['新南商科雅思要求','蒙纳士 IT 硕士的英语要求'],start:['大三怎么排时间线？','需要哪些申请材料？']
+}
+function guideAnswer(id,q){
+  const g=topic(id)
+  const answer=output(g.title,g.lead,[...g.details],g.refs,g.action,nextQuestions[id]||['申请材料有哪些？','留学一年多少钱？'])
+  if(id==='rent'&&/悉尼|新州|新南威尔士|nsw/i.test(q)){
+    answer.details.splice(1,0,'悉尼所在的新州，普通住宅租约的押金上限为 4 周租金，预付租金最多 2 周。先确认租约类型，不要套到其他州。')
+    answer.refs.push('nsw')
+  }else if(id==='rent'&&/墨尔本|维州|维多利亚州|vic/i.test(q)){
+    answer.details.push('维州普通租赁可查 RTBA 押金托管和回执。学生住宿请先核实合同类型。')
+    answer.refs.push('vic')
+  }
+  return answer
+}
+const genericRx=[
+ ['rent',/合租|租房|公寓|宿舍|押金|看房|房东|房源|订金|房租骗局|住宿|租约|租金上限|先交钱/],
+ ['gs',/真实学生|(?:^|[^a-z])gs(?![a-z])|genuine student/i],
+ ['insurance',/oshc|医疗保险|学生保险|买保险|医保/i],['work',/打工|兼职|工作时长|工作.{0,6}小时/],
+ ['agent',/中介|校代|教育代理|服务费|diy/i],['grant',/奖学金|scholarship|免学费|学费减免/i],
+ ['visa',/签证|学签|下签|递签|存款证明|担保金|资金证明/],['offer',/offer|coe|留位费|有条件录取|无条件录取|录取通知/i],
+ ['arrival',/行前|入境|接机|行李|抵澳|到澳洲后/],['path',/高考|读本科|高中|申请本科|澳洲本科|预科|专升硕|专科生|专科申请|国际大一/],
+ ['materials',/什么材料|哪些材料|准备材料|成绩单|申请材料|申请资料|推荐信|毕业证|在读证明|先准备|公证/],
+ ['timeline',/时间线|倒排|什么时候准备|大三.{0,6}来得及/],
+ ['money',/预算|生活费|总共|周租|每周.{0,5}租|汇率|人民币|一年.{0,5}多少钱|生活成本|贵不贵|开销|月租|花销|吃住/],
+ ['grades',/换算|折算|七分制|挂科/]
+]
+function plan({q,ctx}){
+  const f=focus(q,ctx), norm=normalize(q), hits=rank(q)
+  const base={f,hits:hits.slice(0,2)}
+  const safe=guard(q)
+  if(safe)return {...base,kind:'safe',answer:safe}
+  if(/^(小梦)?(你好呀?|您好|嗨|在吗|哈[喽啰罗]|hello|hi|你是谁|你能做什么|你有什么功能|小梦|谢谢|感谢|早上好|晚上好|在不在|好的|再见)$/.test(norm))return {...base,kind:'safe',answer:output(persona.greeting,persona.intro,['告诉我你想读的方向、本科背景或预算，也可以从下面的例子开始。'],[],'catalog',persona.guides.map(row=>row[1]))}
+  if(/加拿大|英国留学|美国留学|日本留学|新西兰留学|新加坡留学|短期旅游|天气|彩票|股票|比特币/.test(q))return {...base,kind:'safe',answer:handoff('我的范围是赴澳留学咨询，无法可靠回答这个问题。',[],['我可以帮你查澳洲八校的课程要求、留学预算及申请流程。'])}
+  const type=genericRx.find(([,r])=>r.test(q))?.[0]
+  if(type&&type!=='money')return {...base,kind:'guide',label:type}
+  const askingCourse=/(学费|雅思|语言|英语|开学|入学|学制|学分|要求|学几|几年|先修|专业|读研|条件|均分|截止|几月|几号|费用|学多久|学什么|能申|能读|申请|gpa|ielts|ddl|对比|比较|便宜|转码|转专业|这个|那个|呢|门槛)/i.test(q)
+  const incompleteCourse=unsupported.test(f.target)&&!(f.ids[0]==='au'&&/应用人工智能|会计/.test(f.target))
+  if(incompleteCourse)return {...base,kind:'safe',answer:handoff('这门专业的具体要求还没有完整收录。其他项目分数不能套用到这里。',['apply','cricos'])}
+  if(f.ids.length&&/(202[0-689]|203\d)\s*(年|s1|s2|fall|spring)?/i.test(q)&&askingCourse)return {...base,kind:'safe',answer:handoff('当前收录以 2027 年及官网现行资料为主，不能把数值照搬到你问的年份。',f.chosen.length?f.chosen.map(c=>c.id):['apply'])}
+  if(type==='money'||Object.keys(amounts(q)).length)return {...base,kind:'budget'}
+  if(f.explicit||(f.ids.length&&(askingCourse||/^(it|cs|商科|计算机|信息技术|管理|商学|会计|[a-z0-9]{4,10})$/i.test(norm))))return {...base,kind:'catalog'}
+  if(/(?:it|计算机|转码|商科|编程|商学).{0,16}(选|申|读|跨|推荐|学校|大学|能去)|转码|跨专业|跨申|转专业/i.test(q))return {...base,kind:'catalog'}
+  if(/八大|八校|选校|排名|哪些学校|院校库/.test(q))return {...base,kind:'guide',label:'choose'}
+  if(/雅思|托福|pte|英语|语言|ielts/i.test(q))return {...base,kind:'guide',label:'english'}
+  if(/学费|一年费用/.test(q))return {...base,kind:'catalog'}
+  if(hits[0]?.score>=0.48)return {...base,kind:'guide',label:hits[0].label}
+  return {...base,kind:'safe',answer:handoff(persona.fallback,[],['可以补充学校和课程全名、目标入学年份或费用单位。签证个案请找有资格的专业人士。'])}
+}
+function catalogAnswer({f,q}){
+  if(f.chosen.length>1)return compare(f.chosen)
+  if(f.chosen.length===1)return oneCourse(f.chosen[0],q)
+  if(!f.ids.length&&f.track){
+    const suggestions=f.track==='计算机'?[/计算机本科|本科.{0,4}计算机|科班/.test(q)&&!/非|没有|不是/.test(q)?'uqC':'uq','moh']:['uqB','nsB']
+    const answer=compare(suggestions.map(course))
+    answer.title='可先了解这两个项目'
+    return {...answer,exampleIds:suggestions}
+  }
+  return clarify(f)
+}
+function budgetAnswer({q,f,ctx}){
+  const selected=f.chosen.length===1?f.chosen[0]:null
+  const prior=ctx.last==='budget'&&!f.explicit?ctx.inputs:{}
+  const est=estimate(q,prior,selected)
+  if(!est){
+    const a=guideAnswer('money',q)
+    if(/人民币|月租|负|美元|美金|每学期|汇率|[-]\d|一学期|每月房租/.test(q))a.lead='先统一币种与周期，暂不把这些数字相加。请用澳元列出年学费、周租和每月非房租生活费，汇率可自行填写。'
+    return {answer:a}
+  }
+  const fromCourse=selected?.fee&&amounts(q).tuition==null&&prior?.tuition==null
+  const refs=unique([...(fromCourse?[selected.id]:[]),'money','budget'])
+  return {inputs:est.inputs,answer:output('一年预算试算',est.totalLine,[...(fromCourse?['采用'+school(selected.school).name+selected.title+'硕士 2027 国际生参考学费。']:[]),...est.lines],refs,'money',['怎么申请奖学金？','租房要注意什么？'])}
+}
+function finish({f,kind,label,inputs,answer,hits}){
+  const selected=answer.exampleIds||f.chosen.map(c=>c.id)
+  const ctx={schools:unique(selected.length?selected.map(id=>course(id).school):f.ids),selected,track:f.track,last:label||kind,inputs}
+  return {result:{...answer,ctx,trace:{route:kind,topic:label,nearest:hits[0]?.text,similarity:Number((hits[0]?.score||0).toFixed(3))}}}
+}
+const state=Annotation.Root(Object.fromEntries(['q','ctx','f','hits','kind','label','inputs','answer','result'].map(k=>[k,Annotation()])))
+export const graph=new StateGraph(state)
+  .addNode('understand',plan)
+  .addNode('lookup',s=>({answer:guideAnswer(s.label,s.q)}))
+  .addNode('programs',s=>({answer:catalogAnswer(s)}))
+  .addNode('calculate',budgetAnswer)
+  .addNode('attachEvidence',finish)
+  .addEdge(START,'understand')
+  .addConditionalEdges('understand',s=>s.kind,{safe:'attachEvidence',guide:'lookup',catalog:'programs',budget:'calculate'})
+  .addEdge('lookup','attachEvidence').addEdge('programs','attachEvidence').addEdge('calculate','attachEvidence')
+  .addEdge('attachEvidence',END).compile()
+export async function ask(q,ctx={}){
+  const input=q.trim().normalize('NFKC').slice(0,500)
+  const result=await graph.invoke({q:input,ctx})
+  return result.result
+}
