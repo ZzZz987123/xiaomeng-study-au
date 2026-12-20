@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eff7ff">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>小梦 · 澳洲留学咨询助手</title>
+<style>/*STYLE*/</style></head>
+<body>
+<div class="sky" aria-hidden="true"><div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div></div>
+<header><div class="navrow">
+<button class="brand" data-do="home" aria-label="小梦首页">§logo<strong>小梦</strong><span>澳洲留学助手</span></button>
+<nav aria-label="主要功能"></nav>
+<div class="navtools"><button data-do="history" class="plain" title="当前会话记录" aria-label="会话记录">§History<span>会话记录</span></button><button data-do="about" class="round" aria-label="关于小梦" title="关于小梦">§Info</button></div>
+</div></header>
+<main id="home" class="wrap">
+<section class="hero">
+<div class="intro"><h1>你好，我是<span>小梦<svg viewBox="0 0 140 21" aria-hidden="true"><path d="M4 17Q58 -3 136 13" stroke="#ffc649" stroke-width="7" stroke-linecap="round" fill="none"/></svg></span></h1><p>§intro</p></div>
+<div class="flight">§plane</div>
+<button id="model" aria-label="点一下，让小梦挥手" title="点一下打个招呼"><img src="§poster" alt="戴着学士帽的小梦"><canvas hidden></canvas></button>
+<div aria-hidden="true" class="shine">§star§star§star</div>
+</section>
+<section id="conversation" hidden><div class="chatbar"><button data-do="home" class="plain">§ArrowLeft 返回首页</button><div class="line"><button data-do="export" class="plain">§Download 导出</button><button data-do="new" class="soft">§Plus 新对话</button></div></div><div id="messages" role="log" aria-live="polite"></div></section>
+<div id="dock">
+<form id="composer">
+<label class="sr" for="question">咨询小梦</label><textarea id="question" rows="2" maxlength="500" placeholder="想去澳洲留学？聊聊你的背景、目标院校或预算…"></textarea>
+<div class="bar"><div class="line"><button type="button" data-do="profile" class="chip">§UserRound <span>填写背景</span></button><button type="button" data-do="picker" class="chip">§Scale 院校对比</button></div><div class="line"><small class="hotkey">Enter 发送</small><button type="submit" aria-label="发送" title="发送" id="send">§ArrowUp</button></div></div>
+</form>
+</div>
+<section id="examples"><h2>可以这样问我</h2><div id="guides"></div></section>
+<footer><button data-do="about">§ShieldCheck <span>依据院校与政府官网整理</span><i></i>资料核对至 §date</button></footer>
+</main>
+<main id="tools" class="wrap" hidden></main>
+<dialog id="modal" aria-labelledby="dialogtitle"><div class="modal-head"><h2 id="dialogtitle"></h2><button class="round" data-do="close" aria-label="关闭">§X</button></div><div id="content"></div></dialog>
+<div role="status" id="toast"></div>
+<script>/*CODE*/</script>
+</body></html>
