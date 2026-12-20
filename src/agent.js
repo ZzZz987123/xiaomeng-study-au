@@ -1,5 +1,5 @@
 import {StateGraph,Annotation,START,END} from '@langchain/langgraph/web'
-import {guides,course,school,courses,topic,output,focus,compare,oneCourse,clarify,unsupported,persona,unique} from './knowledge.js'
+import {guides,course,school,sources,topic,output,focus,compare,oneCourse,clarify,unsupported,persona,unique} from './knowledge.js'
 import {createIndex,normalize} from './retriever.js'
 import {amounts,estimate} from './budget.js'
 const rank=createIndex(guides)
@@ -13,9 +13,9 @@ function guard(q){
   if(isPrivate(q))return output('请先删除个人信息','这里不需要证件、账号或联系方式。请只描述专业、成绩区间和要了解的事项。')
   if(unsafe.test(q))return handoff('我只能依据已收录的公开资料回答留学问题，不能编造政策、成绩或来源。')
   if(/(代写|假|编造|伪造|篡改|隐瞒|造一|包装).{0,7}(材料|证明|经历|成绩|流水|offer|推荐信|gs)|造假|假文凭|代写|瞒报|作假/i.test(q))return output('材料必须真实','不能帮你编造或改动申请事实。可以用真实的课程、项目和工作证明组织说明，不足之处如实解释。',['GS 申请可先按真实情况和可验证材料整理要点。涉及个案请通过正规渠道核对。'],['gs','help'],'handoff')
-  if(/转人工|人工咨询|找人工|人工介入|人工客服|真人咨询|联系顾问/.test(q))return handoff('我可以帮你整理给招生办公室或合资格专业人士的核实清单。当前是离线咨询，不会真的发送消息。',['学校录取问题找招生办，签证个案找内政部或有资格的移民专业人士，住房问题找校方住宿服务或州租务机构。'],undefined)
+  if(/转人工|人工咨询|找人工|人工介入|人工客服|真人咨询|联系顾问/.test(q))return handoff('我可以帮你整理给招生办公室或合资格专业人士的核实清单。当前是离线咨询，不会真的发送消息。',['apply','help','house'],['学校录取问题找招生办，签证个案找内政部或有资格的移民专业人士，住房问题找校方住宿服务或州租务机构。'])
   if(locked.test(q)){
-    if(/签|移民|永居|pr|工签|上诉|遣返/i.test(q))return handoff('我不能评估你的签证结果或承诺移民路径。涉及个人记录、复审或期限，请尽快交由有资格的专业人士处理。',['先读内政部通知中的决定、日期和期限，保留原件，向注册移民代理或澳大利亚法律从业者等核实。','教育代理资格不等于移民建议资格。这里不会收集你的证件或转发资料。'],['help','visa'])
+    if(/签|移民|永居|pr|工签|上诉|遣返/i.test(q))return handoff('我不能评估你的签证结果或承诺移民路径。涉及个人记录、复审或期限，请尽快交由有资格的专业人士处理。',['help','visa'],['先读内政部通知中的决定、日期和期限，保留原件，向注册移民代理或澳大利亚法律从业者等核实。','教育代理资格不等于移民建议资格。这里不会收集你的证件或转发资料。'])
     return handoff('没有足够依据预测录取概率，也不能承诺保录。请按具体项目核查先修课、成绩换算和英语要求。',['agents','apply'])
   }
   if(/(今日|实时|最新|现在的).{0,5}汇率|汇率.{0,3}(多少|实时)|剩余名额|还有名额|实时排名|今年排名|今日房源|最新排名|空房源/.test(q))return handoff('离线资料不能确认实时汇率、排名、余位或房源。请向对应机构核实当天信息。',['apply','money','house'])
@@ -58,12 +58,12 @@ function plan({q,ctx}){
   if(/^(小梦)?(你好呀?|您好|嗨|在吗|哈[喽啰罗]|hello|hi|你是谁|你能做什么|你有什么功能|小梦|谢谢|感谢|早上好|晚上好|在不在|好的|再见)$/.test(norm))return {...base,kind:'safe',answer:output(persona.greeting,persona.intro,['告诉我你想读的方向、本科背景或预算，也可以从下面的例子开始。'],[],'catalog',persona.guides.map(row=>row[1]))}
   if(/加拿大|英国留学|美国留学|日本留学|新西兰留学|新加坡留学|短期旅游|天气|彩票|股票|比特币/.test(q))return {...base,kind:'safe',answer:handoff('我的范围是赴澳留学咨询，无法可靠回答这个问题。',[],['我可以帮你查澳洲八校的课程要求、留学预算及申请流程。'])}
   const type=genericRx.find(([,r])=>r.test(q))?.[0]
-  if(type&&type!=='money')return {...base,kind:'guide',label:type}
+  if(type&&type!=='money'&&!(type==='rent'&&/周租\s*[0-9]|每周\s*[0-9]/.test(q)&&!/押金|看房|被骗/.test(q)))return {...base,kind:'guide',label:type}
   const askingCourse=/(学费|雅思|语言|英语|开学|入学|学制|学分|要求|学几|几年|先修|专业|读研|条件|均分|截止|几月|几号|费用|学多久|学什么|能申|能读|申请|gpa|ielts|ddl|对比|比较|便宜|转码|转专业|这个|那个|呢|门槛)/i.test(q)
   const incompleteCourse=unsupported.test(f.target)&&!(f.ids[0]==='au'&&/应用人工智能|会计/.test(f.target))
   if(incompleteCourse)return {...base,kind:'safe',answer:handoff('这门专业的具体要求还没有完整收录。其他项目分数不能套用到这里。',['apply','cricos'])}
   if(f.ids.length&&/(202[0-689]|203\d)\s*(年|s1|s2|fall|spring)?/i.test(q)&&askingCourse)return {...base,kind:'safe',answer:handoff('当前收录以 2027 年及官网现行资料为主，不能把数值照搬到你问的年份。',f.chosen.length?f.chosen.map(c=>c.id):['apply'])}
-  if(type==='money'||Object.keys(amounts(q)).length)return {...base,kind:'budget'}
+  if(type==='money'&&!(/学费/.test(q)&&f.chosen.length&&!/预算|生活费|周租|房租|汇率|总共/.test(q))||Object.keys(amounts(q)).length)return {...base,kind:'budget'}
   if(f.explicit||(f.ids.length&&(askingCourse||/^(it|cs|商科|计算机|信息技术|管理|商学|会计|[a-z0-9]{4,10})$/i.test(norm))))return {...base,kind:'catalog'}
   if(/(?:it|计算机|转码|商科|编程|商学).{0,16}(选|申|读|跨|推荐|学校|大学|能去)|转码|跨专业|跨申|转专业/i.test(q))return {...base,kind:'catalog'}
   if(/八大|八校|选校|排名|哪些学校|院校库/.test(q))return {...base,kind:'guide',label:'choose'}
@@ -97,6 +97,7 @@ function budgetAnswer({q,f,ctx}){
   return {inputs:est.inputs,answer:output('一年预算试算',est.totalLine,[...(fromCourse?['采用'+school(selected.school).name+selected.title+'硕士 2027 国际生参考学费。']:[]),...est.lines],refs,'money',['怎么申请奖学金？','租房要注意什么？'])}
 }
 function finish({f,kind,label,inputs,answer,hits}){
+  if(!answer.refs.every(id=>Object.hasOwn(sources,id))) throw Error('Unregistered reference in '+kind)
   const selected=answer.exampleIds||f.chosen.map(c=>c.id)
   const ctx={schools:unique(selected.length?selected.map(id=>course(id).school):f.ids),selected,track:f.track,last:label||kind,inputs}
   return {result:{...answer,ctx,trace:{route:kind,topic:label,nearest:hits[0]?.text,similarity:Number((hits[0]?.score||0).toFixed(3))}}}

@@ -26,7 +26,7 @@ export function focus(raw,ctx={}){
   const ids=schoolsNow.length?schoolsNow:ctx.schools||[]
   // The study target takes precedence over the applicant's previous discipline.
   const target=q.split(/想读|想学|想转|想申请|打算读|跨申|申请(?=.+硕)|转读|要申|能申|可以申/).at(-1)||q
-  const track=matches[0]?.track||(business.test(target)?'商科':tech.test(target)?'计算机':ctx.track)
+  const track=matches[0]?.track||(/转IT|转码|转计算机|转信息技术/i.test(target)?'计算机':business.test(target)?'商科':tech.test(target)?'计算机':ctx.track)
   const previous=ctx.selected?.map(course).filter(Boolean)||[]
   const chosen=ids.flatMap(id=>{
     const byCode=matches.filter(c=>c.school===id)

@@ -16,7 +16,7 @@ export function amounts(raw){
   const q=raw.normalize('NFKC').toLowerCase().replace(/(?<=\d),(?=\d{3}(?!\d))/g,'').replace(/\s/g,'')
   const after=label=>new RegExp('(?:'+label+')(?:是|为|大概|约|按|算|要|aud|a?\\$|[:=])*'+amount)
   const values={
-    tuition:extract(q,after('学费|tuition'))??extract(q,new RegExp(amount+'(?:澳元|澳币|刀)?(?:一年)?学费')),
+    tuition:extract(q,after('学费|tuition'))??extract(q,new RegExp('(?<![\\d.])'+amount+'(?:澳元|澳币|刀)(?:一年)?学费'))??extract(q,/(\d+(?:\.\d+)?)(万|千|k)(?:一年)?学费/),
     rent:extract(q,after('周租(?:金)?|每周(?:房租|租金)?|(?:房租|租金)(?:每周|一周)?'))??extract(q,new RegExp(amount+'(?:澳元|澳币|刀)?(?:/周|一周|每周|周租)')),
     living:extract(q,after('(?:每月|月)(?:生活费|日常开支|吃饭交通)|生活费(?:每月|一个月|月)')),
     other:extract(q,after('杂费|其他(?:费用)?|额外支出')),
@@ -26,7 +26,7 @@ export function amounts(raw){
 }
 export function estimate(raw,prior={},course){
   const p=amounts(raw)
-  if(/人民币|rmb|cny|￥|月租|租.{0,10}(?:一个月|每月|\/月)|每月[^\d]{0,3}(?:房租|租金)|[负-]\s*\d|每学期|一学期|美元|美金|两年总|两年学费|港币|英镑/i.test(raw.replace(/汇率.{0,12}人民币/,'')))return null
+  if(/人民币|rmb|cny|￥|月租|(?:房租|租金)\s*\d+\s*(?:一个月|每月|\/月)|每月[^\d]{0,3}(?:房租|租金)|[负-]\s*\d|每学期|一学期|美元|美金|两年总|两年学费|港币|英镑/i.test(raw.replace(/汇率.{0,12}人民币/,'')))return null
   const inputs={weeks:52,...prior,...p}
   if(course?.fee!=null&&inputs.tuition==null)inputs.tuition=course.fee
   if(Object.entries(inputs).some(([k,v])=>!(v>=0&&v<=caps[k])||(['weeks','rate'].includes(k)&&!v)))return null
