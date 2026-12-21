@@ -115,7 +115,14 @@ function library(){
 function explain(i){
   const {a}=chat.turns[i]
   const routes={directory:'核对 CRICOS 注册课程、学历及教学州，区分登记与录取条件',catalog:'匹配学校与项目，查找课程记录',guide:'查找相应主题的留学指南',budget:'识别费用单位并执行预算计算',safe:'检查适用范围，处理问候或转人工核实'}
-  const methods=['先识别问题中的学校、项目和咨询主题。',routes[a.trace.route],a.refs.length?'附上相关官网链接，便于核对。':'没有可直接引用的录取或政策结论。']
+  const {priority,ruleId,reason,entities:e}=a.trace
+  const labels={tuition:'学费',rent:'周租',weeks:'周数',living:'月生活费',rate:'汇率',other:'其他费用'}
+  const facts=[e.schools?.length?'机构 '+e.schools.join('、'):'',e.programs?.map(course).filter(Boolean).map(title).join('、'),
+    e.courseCodes?.join('、'),e.cricos?.join('、'),e.discipline,e.level,e.region,e.years?.map(y=>y+' 年').join('、'),
+    e.budget?.map(k=>labels[k]).join('、')].filter(Boolean)
+  const methods=[facts.length?'识别到 '+facts.join(' · '):routes[a.trace.route],
+   'P'+priority+' · '+ruleId+' ｜ '+reason,
+   a.refs.length?'可打开下列资料，核实适用对象和日期。':'本条没有引用录取或政策结论。']
   dialog('回答依据','<p>本地咨询 · '+persona.updated+'</p><ol>'+methods.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol>'+refs(a.refs)+'<p class="note">部分官网需切换到国际生并选择入学年份。费用为当时公示的参考值，链接中的实时页面可能已更新。</p>')
 }
 function referral(i){
@@ -157,3 +164,4 @@ $input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!
 navigate('home')
 document.documentElement.style.setProperty('--avatar','url("'+$('#model img').src+'")')
 mountKoala($('#model'))
+
