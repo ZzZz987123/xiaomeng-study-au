@@ -18,9 +18,9 @@ export function sortedSchools(q){
 export const unique=xs=>[...new Set(xs)]
 export const unsupported=/护理|医学|医科|法律|法学|建筑|土木|机械|电气|市场营销|人工智能硕士|AI硕士|法律硕士|数据科学|社会工作|工程学硕士|语言学|医学硕士|土木工程|航空|TESOL|设计硕士|传媒|金融|幼教|教育学|教师|社工|心理|经济学|商业分析|数据科学|数据分析|MBA|统计学|药学|工程硕士|体育|音乐|艺术|兽医|牙医|精算|工程管理|网络安全硕士|物理治疗|翻译硕士|供应链|会计硕士|人力资源|工程造价/i
 const tech=/计算硕士|计算机|信息技术|电脑科学|应用人工智能|AI硕士|转码|程序员|编程|码农|学it|读it|it专业|it硕士|(?:^|[^a-z])(?:it|cs|mit|mcs)(?![a-z])|comput(?:ing|er science)|information technology|应用人工智能/i
-const business=/商科|商业|管理(?:学|硕士)?|commerce|management|business|商学|会计|商学院/i
+const business=/accounting|商科|商业|管理(?:学|硕士)?|commerce|management|business|商学|会计|商学院/i
 export function focus(raw,ctx={}){
-  const q=raw.toLowerCase().replace(/(?<=[\u4e00-\u9fff])\s+|\s+(?=[\u4e00-\u9fff])/g,'')
+  const q=raw.toLowerCase().replace(/\b(uq|monash|unsw|unimelb|anu|uwa|adelaide)(?=\d{4}|mc-|mmgnt|maita|maacc|[cb]600\d)/gi,'$1 ').replace(/(?<=[\u4e00-\u9fff])\s+|\s+(?=[\u4e00-\u9fff])/g,'')
   const matches=courses.filter(c=>c.code&&new RegExp('(?<![a-z0-9])'+c.code+'(?![a-z0-9])','i').test(q))
   const schoolsNow=unique([...sortedSchools(q),...matches.map(c=>c.school)])
   const ids=schoolsNow.length?schoolsNow:ctx.schools||[]
@@ -34,7 +34,8 @@ export function focus(raw,ctx={}){
     if(!schoolsNow.length&&!business.test(target)&&!tech.test(target)&&previous.length)return previous.filter(c=>c.school===id)
     const cs=courses.filter(c=>c.school===id&&c.track===track)
     if(id==='uq'&&track==='计算机'){
-      if(/5522|计算机科学|(?:^|[^a-z])(?:cs|mcs)(?![a-z])|computer science/i.test(target)&&!/it|信息技术/i.test(target))return [course('uqC')]
+      if(previous.length===1&&previous[0].school===id&&!tech.test(target)&&!business.test(target)&&/这个|该项目|这个专业|原来|刚才|学费|英语/.test(q))return previous
+      if(/5522|计算机科学|(?:^|[^a-z])(?:cs|mcs)(?![a-z])|computer science/i.test(target)&&!/(?:^|[^a-z])it(?![a-z])|信息技术/i.test(target))return [course('uqC')]
       return [course('uq')]
     }
     return cs
@@ -51,7 +52,7 @@ export function clarify(f){
   return output('再补充一个信息','你想查哪所大学、哪个课程？最好一起说明目标入学年份。',['目前收录澳洲八校的计算机和商科等硕士项目。本科可先查高考直入和衔接路径。'],['go'],'catalog',['昆大 5581 申请条件','蒙纳士 C6001 学费','悉尼大学高考直入'])
 }
 export function oneCourse(c,q,background=''){
-  const price=/费用|学费|多少钱|贵不贵/.test(q),language=/雅思|英语|语言|小分|ielts/i.test(q)
+  const price=/tuition|fees|费用|学费|多少钱|贵不贵/i.test(q),language=/雅思|英语|语言|小分|ielts/i.test(q)
   const time=/截止|几号|ddl|哪天|来得及|申请时间|开学|入学时间/i.test(q)
   const points=[c.entry,c.advice,englishText(c)+'。',feeText(c)+'。']
   if(time)points.push(deadlineText(c))

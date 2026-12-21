@@ -1,3 +1,4 @@
+import {nationalPlan,nationalAnswer,differentYear,separateCourses} from './coach.js'
 import {tailor,prices,knownRequest} from './advice.js'
 import {StateGraph,Annotation,START,END} from '@langchain/langgraph/web'
 import {guides,course,school,sources,topic,output,focus,compare,oneCourse,clarify,unsupported,persona,unique} from './knowledge.js'
@@ -45,9 +46,9 @@ const genericRx=[
  ['grades',/换算|折算|七分制|挂科/]
 ]
 function plan({q,ctx={}}){
-  const f=focus(q,ctx), norm=normalize(q), hits=rank(q)
-  const base={f,hits:hits.slice(0,2)}
   const safe=guard(q)
+  const f=focus(q,ctx), norm=normalize(q)
+  const base={f,hits:[]}
   if(safe)return {...base,kind:'safe',answer:safe}
 
   const known=knownRequest(norm,f,ctx)
@@ -55,7 +56,40 @@ function plan({q,ctx={}}){
   if(known==='greeting')return {...base,kind:'safe',answer:output(persona.greeting,persona.intro,['告诉我你想读的方向、本科背景或预算，也可以从下面的例子开始。'],[],'catalog',persona.guides.map(row=>row[1]))}
   if(/加拿大|英国留学|美国留学|日本留学|新西兰留学|新加坡留学|短期旅游|天气|彩票|股票|比特币/.test(q))return {...base,kind:'safe',answer:handoff('我的范围是赴澳留学咨询，无法可靠回答这个问题。',[],['我可以帮你查澳洲八校的课程要求、留学预算及申请流程。'])}
 
-  if(/昆士兰科技|悉尼科技|皇家墨尔本理工|迪肯|麦考瑞|格里菲斯|卧龙岗|伍伦贡|乐卓博|邦德大学|塔斯马尼亚大学|堪培拉大学|纽卡斯尔大学|rmit|qut|deakin|macquarie|(?:^|[^a-z])uts(?![a-z])/i.test(q))return {...base,kind:'safe',answer:handoff('目前只收录澳洲八校的部分项目，这所学校尚未入库。建议先通过 CRICOS 查课程和校名。',['cricos','apply'])}
+  if(/旅游签证|租车押金|婚礼|员工办工牌|岗位申请|员工医疗保险|游戏.{0,6}系统|工资怎么维权|电脑.{0,8}学费分期|项目申请书|赛车游戏|职业足球队|英语.{0,4}断句|excel|在职培训|商标注册|行李超重|蛋糕配方|用英语说/i.test(q))
+    return {...base,kind:'safe',answer:handoff('这个问题超出澳洲留学咨询的范围。可以换成课程、申请或落地生活问题。',[],['涉及其他领域的具体决定，请向对应机构核实。'])}
+  if(/和|与|、|以及|对比|比较|\bvs\b|相比/i.test(q)&&!/昆士兰科技|西悉尼|中央昆士兰|南昆士兰|悉尼科技/.test(q)){
+    const pair=separateCourses(q)
+    if(pair){
+      if(differentYear(q))return {...base,kind:'safe',answer:handoff('不能把数值照搬到不同入学年。请按专业分别查对应年份。',pair.map(c=>c.id))}
+      return {...base,kind:'catalog',f:{...f,chosen:pair}}
+    }
+  }
+  const nationwide=nationalPlan(q,f,ctx)
+  if(nationwide)return {...base,kind:'directory',answer:nationalAnswer(q,nationwide)}
+  if(f.ids.length&&differentYear(q)&&/学费|要求|录取|门槛|条件|雅思|语言|截止|入学|学制|费用|申请/.test(q))return {...base,kind:'safe',answer:handoff('当前精研项目以 2027 年材料为主，不能把数值照搬到你问的年份。',f.chosen.length?f.chosen.map(c=>c.id):['apply'])}
+  if(f.chosen.length===1&&/材料|文件|成绩单/.test(q)&&/学费|费用|雅思|语言要求/.test(q)&&!unsupported.test(f.target))
+    return {...base,kind:'catalog',label:'joint'}
+  if(!f.chosen.length){
+    const guided=[
+      ['materials',/上传.{0,6}(证明|文件)|递交.{0,10}文件|网申.{0,6}文件/],
+      ['timeline',/来得及|提前.{0,6}(启动|申请)/],
+      ['grant',/学费折扣|学费打折|自动评审/],
+      ['agent',/代理.{0,8}授权|核实.{0,5}顾问/],
+      ['visa',/subclass\s*500/i],
+      ['gs',/签证.*(学习动机|文书)/],
+      ['work',/排几小时班|学签.*能?工作/],
+      ['choose',/报哪所大学|澳洲\s*g8|学校怎么挑/i],
+      ['languagePath',/差.{0,4}分.*衔接|后补雅思|补雅思|无语言申请/],
+      ['credit',/认定.*学分|少修几门/],['offer',/录取信/],
+      ['arrival',/下飞机|抵达机场/],['support',/学习辅导/],
+      ['rent',/靠谱的住处|找住处/],['insurance',/学校.{0,6}保险|校方.{0,6}保险/],
+      ['start',/出国念书.*着手|留澳读书.*起点/],
+      ['cities',/布里斯班.{0,6}悉尼|生活成本对比/],
+      ['money',/除了学费|学杂住宿|其他开销/]]
+    const chosenGuide=guided.find(([,test])=>test.test(q))
+    if(chosenGuide)return {...base,kind:'guide',label:chosenGuide[0]}
+  }
   if(/排名|榜单|qs前/i.test(q))return {...base,kind:'guide',label:'choose'}
   if(known==='prices')return {...base,kind:'catalog',label:'prices'}
   if(known)return {...base,kind:'guide',label:known}
@@ -73,11 +107,19 @@ function plan({q,ctx={}}){
   if(/八大|八校|选校|排名|哪些学校|院校库/.test(q))return {...base,kind:'guide',label:'choose'}
   if(/雅思|托福|pte|英语|语言|ielts/i.test(q))return {...base,kind:'guide',label:'english'}
   if(/学费|一年费用/.test(q))return {...base,kind:'catalog'}
+  const hits=rank(q)
+  base.hits=hits.slice(0,2)
   if(hits[0]?.score>=0.48)return {...base,kind:'guide',label:hits[0].label}
   return {...base,kind:'safe',answer:handoff(persona.fallback,[],['可以补充学校和课程全名、目标入学年份或费用单位。签证个案请找有资格的专业人士。'])}
 }
 function catalogAnswer({f,q,label}){
   if(label==='prices')return prices(f)
+  if(label==='joint'){
+    const a=oneCourse(f.chosen[0],q,f.background),g=guideAnswer('materials',q,f)
+    a.details.push('申请材料 ｜ '+g.lead,...g.details)
+    a.refs=unique([...a.refs,...g.refs])
+    return a
+  }
   if(f.chosen.length>1)return compare(f.chosen)
   if(f.chosen.length===1)return oneCourse(f.chosen[0],q,f.background)
   if(!f.ids.length&&f.track){
@@ -101,10 +143,14 @@ function budgetAnswer({q,f,ctx={}}){
   const refs=unique([...(fromCourse?selected.refs:[]),'money','budget'])
   return {inputs:est.inputs,answer:output('一年预算试算',est.totalLine,[...(fromCourse?['采用'+school(selected.school).name+selected.title+'硕士 2027 国际生参考学费。']:[]),...est.lines],refs,'money',['怎么申请奖学金？','租房要注意什么？'])}
 }
-function finish({f,kind,label,inputs,answer,hits}){
+function finish({f,kind,label,inputs,answer,hits,ctx:prior,q}){
   if(!answer.refs.every(id=>Object.hasOwn(sources,id))) throw Error('Unregistered reference in '+kind)
-  const selected=kind==='safe'?[]:answer.exampleIds||f.chosen.map(c=>c.id)
-  const ctx=kind==='safe'?{}:{schools:unique(selected.length?selected.map(id=>course(id).school):f.ids),selected,track:f.track,last:label||kind,inputs}
+  const selected=kind==='safe'||kind==='directory'?[]:answer.exampleIds||f.chosen.map(c=>c.id)
+  const ctx=kind==='directory'?{directory:answer.directory,last:'directory'}:kind==='safe'?(/^(谢谢你?|谢谢小梦|多谢|好的)[！。!]*$/.test(q)?prior:{}):{schools:unique(selected.length?selected.map(id=>course(id).school):f.ids),selected,track:f.track,last:label||kind,inputs}
+  if(kind==='budget'&&inputs&&prior?.last==='budget'&&prior?.feeSource&&!f.explicit&&amounts(q).tuition==null){
+    ctx.feeSource=prior.feeSource
+    answer.refs=unique([...course(ctx.feeSource).refs,...answer.refs])
+  }else if(kind==='budget'&&inputs&&f.chosen.length===1&&amounts(q).tuition==null&&answer.refs.includes(f.chosen[0].id))ctx.feeSource=f.chosen[0].id
   return {result:{...answer,ctx,trace:{route:kind,topic:label,nearest:hits[0]?.text,similarity:Number((hits[0]?.score||0).toFixed(3))}}}
 }
 const state=Annotation.Root(Object.fromEntries(['q','ctx','f','hits','kind','label','inputs','answer','result'].map(k=>[k,Annotation()])))
@@ -115,7 +161,7 @@ export const graph=new StateGraph(state)
   .addNode('calculate',budgetAnswer)
   .addNode('attachEvidence',finish)
   .addEdge(START,'understand')
-  .addConditionalEdges('understand',s=>s.kind,{safe:'attachEvidence',guide:'lookup',catalog:'programs',budget:'calculate'})
+  .addConditionalEdges('understand',s=>s.kind,{safe:'attachEvidence',directory:'attachEvidence',guide:'lookup',catalog:'programs',budget:'calculate'})
   .addEdge('lookup','attachEvidence').addEdge('programs','attachEvidence').addEdge('calculate','attachEvidence')
   .addEdge('attachEvidence',END).compile()
 export async function ask(q,ctx={}){

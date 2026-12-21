@@ -230,5 +230,53 @@
   "melApply": [
     "墨大 · 信息技术申请材料",
     "https://study.unimelb.edu.au/find/courses/graduate/master-of-information-technology/how-to-apply/"
+  ],
+  "register": [
+    "澳教育部 · CRICOS 名录及许可",
+    "https://data.gov.au/data/dataset/cricos"
+  ],
+  "asced": [
+    "ABS · ASCED 学科目录",
+    "https://www.abs.gov.au/statistics/classifications/australian-standard-classification-education-asced/2001/field-education-structure-and-definitions/structure/broad-narrow-and-detailed-fields"
+  ],
+  "studyFind": [
+    "Study Australia · 查课程",
+    "https://www.studyaustralia.gov.au/en/plan-your-studies/find-a-course"
+  ],
+  "ahpra": [
+    "Ahpra · 健康专业认可课程",
+    "https://www.ahpra.gov.au/Accreditation/Approved-Programs-of-Study"
+  ],
+  "aitsl": [
+    "AITSL · 师范项目认证查询",
+    "https://www.aitsl.edu.au/teaching-and-leading/become-a-teacher/accredited-teaching-programs"
+  ],
+  "aasw": [
+    "AASW · 社工课程认证",
+    "https://www.aasw.asn.au/education-employment/higher-education-providers/accredited-courses/"
+  ],
+  "ea": [
+    "Engineers Australia · 认证项目",
+    "https://www.engineersaustralia.org.au/publications/engineers-australia-accredited-programs"
+  ],
+  "apac": [
+    "APAC · 心理学课程认证",
+    "https://apac.au/accredited-programs/search-a-program/"
+  ],
+  "aaca": [
+    "AACA · 建筑学认可学历",
+    "https://aaca.org.au/wp-content/uploads/Accredited-Architecture-Qualifications.pdf"
+  ],
+  "usNursing": [
+    "悉尼大学 · 护理硕士",
+    "https://www.sydney.edu.au/courses/courses/pc/master-of-nursing.html"
+  ],
+  "qutIT": [
+    "昆士兰科技大学 · 信息技术硕士",
+    "https://www.qut.edu.au/courses/master-of-information-technology"
+  ],
+  "melTeach": [
+    "墨尔本大学 · 中学任教学科",
+    "https://education.unimelb.edu.au/study/secondary-learning-areas"
   ]
 }

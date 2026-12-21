@@ -19,7 +19,7 @@ export function amounts(raw){
     tuition:extract(q,after('学费(?:一年|每年)?|tuition'))??extract(q,new RegExp('(?<![\\d.])'+amount+'(?:澳元|澳币|刀)(?:一年)?学费'))??extract(q,/(\d+(?:\.\d+)?)(万|千|k)(?:一年)?学费/),
     rent:extract(q,after('周租(?:金)?|(?:每周|一周)(?:房租|租金)?|(?:房租|租金)(?:每周|一周)'))??extract(q,new RegExp(amount+'(?:澳元|澳币|刀)?(?:/周|一周|每周|周租)')),
     living:extract(q,after('(?:每月|月)(?:生活费|日常开支|吃饭交通)|生活费(?:每月|一个月|月)'))??extract(q,new RegExp('生活费'+amount+'(?:澳元|澳币|刀)?(?:一个月|每月|/月)')),
-    other:extract(q,after('杂费|其他(?:费用)?|额外支出')),
+    other:extract(q,after('杂费|其[他它](?:费用|开支|支出)?|额外支出|保险(?:和|与|及|、)机票合计')),
     rate:extract(q,after('汇率')),weeks:extract(q,/(\d+(?:\.\d+)?)周(?!租)/)
   }
   return Object.fromEntries(Object.entries(values).filter(([,v])=>v!==undefined))
@@ -29,6 +29,8 @@ const quotedRent=/(?:房租|租金)(?:是|为|大概|约|按|算|要|aud|a?\$|[:
 const foreignCurrency=/人民币|rmb|cny|￥|¥|美元|美金|港币|英镑|usd|hkd|gbp/i
 export function budgetIssue(raw,parsed=amounts(raw)){
   const text=raw.normalize('NFKC').replace(/\s/g,'')
+  if(/(?:生活费|开销).{0,12}(?:已含|包含|包括|含了?)(?:房租|住宿|租金)|(?:含房租|含租金).{0,6}生活费/.test(text)&&!/不含|不包括|不包含|未含/.test(text))return '请先把生活费中的房租扣除，再输入每月非房租开支。暂不重复计算房租。'
+  if(/(?:每周|每月|一年)(?:各|约|都)?\d+(?:小时|个小时|天|门|学分)/.test(text))return '时间或学分不能折算为租金。请明确标出周租及年学费。'
   if(foreignCurrency.test(text.replace(/汇率.{0,12}人民币/,'')))return '请用澳元填写各项开支，并把汇率单列。不同币种暂不相加。'
   if(monthlyRent.test(text)||quotedRent.test(text)&&parsed.rent==null)
     return '请确认租金周期。请按合同提供澳元周租，月租可先乘 12 再除以 52 折算。暂不把这笔房租当成周租。'
