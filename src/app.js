@@ -1,6 +1,6 @@
 import {directory,nationalTools} from './directory.js'
 import {providers,row,courseLink,nameOf,fieldKeys,nameFor} from './registry.js'
-import {ask,isPrivate} from './agent.js'
+import {askSync} from './engine.js'
 import {course,school,courses,title,sources,persona} from './knowledge.js'
 import {icon,guideArt} from './art.js'
 import {mountKoala} from './koala.js'
@@ -78,19 +78,17 @@ function lastTop(){
   const el=$('.turn:last-of-type')
   if(el)window.scrollTo(0,el.getBoundingClientRect().top+window.scrollY-127)
 }
-async function send(raw){
+function send(raw){
   const q=raw.trim().slice(0,500)
   if(!q){$input.focus();notice('请先输入想咨询的问题');return}
   if(busy)return
   busy=true
-  const owner=chat
   $('#send').disabled=true
   try{
-    if(isPrivate(q.normalize('NFKC'))){
+    const a=askSync(q,{...profileContext(chat.profile),...chat.ctx})
+    if(a.trace.ruleId==='safe.privacy'){
       close();notice('请删去联系方式、账号或证件号码后再提问');$input.focus();return
     }
-    const a=await ask(q,{...profileContext(chat.profile),...chat.ctx})
-    if(owner!==chat)return
     if(chat.turns.length===0)history.unshift(chat)
     chat.turns.push({q,a});chat.ctx=a.ctx;chat.draft='';homeScreen=false
     navigate('home',{append:true})
@@ -107,7 +105,7 @@ function showHistory(){
   dialog('会话记录','<p>仅保存在本页内存中，刷新或关闭后清空。</p>'+history.map((c,i)=>'<div class="record">'+btn('resume',c.turns[0].q,'MessagesSquare','plain',i)+'<span>'+c.turns.length+' 轮</span>'+btn('delete','删除','Trash2','plain',i)+'</div>').join('')+(history.length?'':'<p>暂无记录。发送第一条问题后，记录会显示在这里。</p>')+'<div class="actions">'+btn('new','新对话','Plus','primary')+'</div>')
 }
 function about(){
-  dialog('关于小梦','<p>小梦是面向中国学生的澳洲留学咨询助手。全澳院校覆盖 CRICOS 的 1,543 个机构代码和 24,917 条未标记过期的课程。精研对比另含 '+courses.length+' 个硕士项目的学术路径和参考学费。</p><h3>回答从哪里来</h3><p>我用 LangGraph 编排本地检索、项目比对和计算。答案依据已整理的官方资料，不连接实时大模型。全国名录为 2026-12-01 快照，精研资料核对日期为 '+persona.updated+'，较早版本会单独标注。</p><h3>何时需要人工核实</h3><p>申请资格、录取结果、移民个案和实时数据需要向学校或有资格的专业人士确认。点击来源会联网打开官网。这里没有在线人工客服。</p><p>对话和背景只留在本页，刷新后清空。请勿输入证件、账号或联系方式。</p><div class="actions">'+btn('library','查看资料来源','BookOpen')+btn('question','人工核实','UserRound','soft','找人工咨询')+'</div>')
+  dialog('关于小梦','<p>小梦是面向中国学生的澳洲留学咨询助手。全澳院校覆盖 CRICOS 的 1,543 个机构代码和 24,917 条未标记过期的课程。精研对比另含 '+courses.length+' 个硕士项目的学术路径和参考学费。</p><h3>回答从哪里来</h3><p>页面在本机完成意图识别、课程检索与预算计算。开发端的 LangGraph 使用同一套问答内核。答案依据已整理的官方资料，不连接实时大模型。全国名录为 2026-12-01 快照，精研资料核对日期为 '+persona.updated+'，较早版本会单独标注。</p><h3>何时需要人工核实</h3><p>申请资格、录取结果、移民个案和实时数据需要向学校或有资格的专业人士确认。点击来源会联网打开官网。这里没有在线人工客服。</p><p>对话和背景只留在本页，刷新后清空。请勿输入证件、账号或联系方式。</p><div class="actions">'+btn('library','查看资料来源','BookOpen')+btn('question','人工核实','UserRound','soft','找人工咨询')+'</div>')
 }
 function library(){
   dialog('官方资料来源','<p>点击链接核对国际学生类别、专业路径和入学年份。官网更新后以新页面为准。</p>'+refs(Object.keys(sources).filter(k=>!['langgraph','three'].includes(k))),true)

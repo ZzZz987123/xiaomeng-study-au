@@ -283,3 +283,8 @@ export function respond({ x, rule }) {
   }
   return { ...r.answer, ctx, trace }
 }
+
+export { isPrivate } from './normalize.js'
+export function askSync(q, ctx = {}) {
+  return respond(recognize(q, ctx))
+}
