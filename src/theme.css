@@ -40,7 +40,7 @@ nav{gap:clamp(10px,2.5vw,48px);height:100%;margin-right:4vw}
 #model{position:absolute;right:4%;bottom:-9px;width:min(45%,490px);aspect-ratio:896/644;z-index:2;transition:none}
 #model img,#model canvas{display:block;width:100%;height:100%}
 #model[data-render=poster]:hover{transform:rotate(-2deg)}
-.flight{position:absolute;left:46%;width:18%;top:16%;transform:rotate(-3deg)}
+.flight{position:absolute;left:45%;width:15%;top:16%;transform:rotate(-3deg)}
 .plane{width:100%}
 .star{position:absolute;width:24px;color:#ffc54d}
 .star:first-child{right:4%;top:38%;transform:rotate(12deg)}
@@ -72,7 +72,7 @@ textarea{resize:vertical}
 .art{width:55px;height:55px;filter:drop-shadow(0 4px 5px #37559a1c);margin:-4px 0 7px -4px}
 #guides strong{font-size:17px;margin-bottom:6px}
 #guides p{font-size:14px;color:#627494;line-height:1.65}
-footer{padding:clamp(28px,5vh,68px) 0 23px}
+footer{padding:clamp(20px,3.5vh,46px) 0 16px}
 footer button{justify-content:center;margin:auto;font-size:13px;color:#7789a5}
 footer i{height:11px;width:1px;background:#b5c6de;margin:0 3px}
 .soft,.suggest{color:#2f60d9;background:#edf4ff}
@@ -80,8 +80,8 @@ footer i{height:11px;width:1px;background:#b5c6de;margin:0 3px}
 .chat{max-width:940px}
 .chatbar{display:flex;align-items:center;justify-content:space-between;padding:19px 0}
 .chat #dock{position:sticky;bottom:0;margin:13px -3px 0;padding:12px 3px 19px;background:linear-gradient(transparent,#f4f8ff 23%)}
-.chat #composer{border-radius:22px;padding:15px 20px}
-.chat #question{font-size:16px;min-height:41px}
+.chat #composer{border-radius:22px;padding:13px 18px}
+.chat #question{font-size:16px;min-height:35px}
 .chat #send{width:40px;height:40px}
 .chat footer{display:none}
 .turn{padding:10px 0 16px}

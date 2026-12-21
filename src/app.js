@@ -1,5 +1,5 @@
 import {ask,isPrivate} from './agent.js'
-import {guides,course,school,courses,title,sources,persona} from './knowledge.js'
+import {course,school,courses,title,sources,persona} from './knowledge.js'
 import {icon,guideArt} from './art.js'
 import {mountKoala} from './koala.js'
 import {$,esc,btn,refs,notice,dialog,close,download,detail,copy} from './ui.js'
@@ -7,6 +7,7 @@ import {tools,selectProgram,clearPick,selected,picker,profileForm,readProfile,pr
 
 const modes=[['home','留学咨询','MessagesSquare'],['catalog','院校库','University'],['money','预算计算','Calculator'],['check','申请清单','ClipboardList']]
 const $input=$('#question')
+let homeScreen=true
 $('nav').innerHTML=modes.map(([name,label,symbol])=>btn(name,label,symbol,'nav')).join('')
 $('#guides').innerHTML=persona.guides.map(([label,q],i)=>'<button data-do="example" data-v="'+i+'"><div class="between">'+guideArt(i)+icon('ArrowUpRight',20)+'</div><strong>'+label+'</strong><p>'+esc(q)+'</p></button>').join('')
 const blank=()=>({turns:[],profile:{},ctx:{},draft:''})
@@ -27,7 +28,7 @@ function navigate(mode,extra){
 }
 function followButton(t){return btn('question',t,'ArrowUpRight','suggest',t)}
 function actions(a,i){
-  const ids=a.exampleIds||a.ctx.selected
+  const ids=a.exampleIds||a.ctx.selected||[]
   const list={
     money:btn('estimate','打开预算计算','Calculator','soft',i),
     catalog:btn('catalog','查看院校库','University'),
@@ -36,13 +37,13 @@ function actions(a,i){
     compare:btn('detail','逐项对比','Scale','soft',ids.slice(0,3).join(',')),
     course:btn('detail','项目详情','BookOpen','soft',ids[0])
   }
-  return (list[a.action]||'')+btn('copy','复制回答','Copy','plain',i)
+  return (list[a.action]||'')+btn('copy','复制回答','Copy','plain',i)+btn('explain','回答依据','BookOpenCheck','plain',i)
 }
 function answerHtml({q,a},i){
   return '<article class="turn"><div class="mine">'+esc(q)+'</div><div class="theirs"><img class="avatar" alt="小梦" src="'+$('#model img').src+'"><div class="answer"><h3>'+esc(a.title)+'</h3><p class="lead">'+esc(a.lead)+'</p><ul>'+a.details.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>'+refs(a.refs)+'<div class="actions">'+actions(a,i)+'</div></div></div></article>'
 }
 function render(){
-  const last=chat.turns.at(-1)
+  const last=homeScreen?null:chat.turns.at(-1)
   $('#home').classList.toggle('chat',!!last)
   $('.hero').hidden=!!last
   $('#conversation').hidden=!last
@@ -52,7 +53,7 @@ function render(){
   $('[data-do=profile]').title=label
   if(last)$('#messages').innerHTML=chat.turns.map(answerHtml).join('')+'<div class="follow">'+last.a.follow.map(followButton).join('')+'</div>'
   else $('#messages').replaceChildren()
-  $input.placeholder=last?'继续提问…':'想去澳洲留学？聊聊你的背景、目标院校或预算…'
+  $input.placeholder=last?'继续提问…':(innerWidth<=680?'聊聊你的背景、目标院校或预算…':'想去澳洲留学？聊聊你的背景、目标院校或预算…')
   $input.value=chat.draft
   fit()
 }
@@ -81,16 +82,16 @@ async function send(raw){
     const a=await ask(q,{...profileContext(chat.profile),...chat.ctx})
     if(owner!==chat)return
     if(chat.turns.length===0)history.unshift(chat)
-    chat.turns.push({q,a});chat.ctx=a.ctx;chat.draft=''
+    chat.turns.push({q,a});chat.ctx=a.ctx;chat.draft='';homeScreen=false
     navigate('home')
     lastTop()
   }catch(err){
-    console.error('Consultation failed',err?.name)
+    console.error('Consultation failed',err?.name,err?.message)
     notice('本次检索未完成，可重试或从院校库查询。')
   }finally{busy=false;$('#send').disabled=false}
 }
 function newChat(){
-  chat=blank();navigate('home');$input.focus({preventScroll:true})
+  homeScreen=true;chat=blank();navigate('home');$input.focus({preventScroll:true})
 }
 function showHistory(){
   dialog('会话记录','<p>仅保存在本页内存中，刷新或关闭后清空。</p>'+history.map((c,i)=>'<div class="record">'+btn('resume',c.turns[0].q,'MessagesSquare','plain',i)+'<span>'+c.turns.length+' 轮</span>'+btn('delete','删除','Trash2','plain',i)+'</div>').join('')+(history.length?'':'<p>暂无记录。发送第一条问题后，记录会显示在这里。</p>')+'<div class="actions">'+btn('new','新对话','Plus','primary')+'</div>')
@@ -101,27 +102,33 @@ function about(){
 function library(){
   dialog('官方资料来源','<p>点击链接核对国际学生类别、专业路径和入学年份。官网更新后以新页面为准。</p>'+refs(Object.keys(sources).filter(k=>!['langgraph','three'].includes(k))),true)
 }
+function explain(i){
+  const {a}=chat.turns[i]
+  const routes={catalog:'匹配学校与项目，查找课程记录',guide:'查找相应主题的留学指南',budget:'识别费用单位并执行预算计算',safe:'检查适用范围，处理问候或转人工核实'}
+  const methods=['先识别问题中的学校、项目和咨询主题。',routes[a.trace.route],a.refs.length?'附上相关官网链接，便于核对。':'没有可直接引用的录取或政策结论。']
+  dialog('回答依据','<p>本地咨询 · '+persona.updated+'</p><ol>'+methods.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol>'+refs(a.refs)+'<p class="note">部分官网需切换到国际生并选择入学年份。费用为当时公示的参考值，链接中的实时页面可能已更新。</p>')
+}
 function referral(i){
   const {q,a}=chat.turns[i]
   const visa=a.refs.some(k=>['visa','help','gs','list'].includes(k))&&/签|移民|永居|pr/i.test(q)
   const offices=visa?'澳大利亚内政部、注册移民代理或澳大利亚法律从业者':/租房|押金|住宿/.test(q)?'学校住宿办公室或所在州租务机构':'目标院校国际招生办公室'
   const prompts=visa?['应核对的签证条件和处理期限','已有正式通知和仍需补充的真实材料','有资格协助个案的确认渠道']:['适用的年份、对象和具体条件','所需证明、提交渠道和时间限制','是否有可核对的官方书面说明']
-  const note=['咨询对象　'+offices,'待核实问题　'+q,'相关项目　'+(a.ctx.selected.map(id=>title(course(id))).join('、')||'请补充具体学校及课程'),...prompts.map((s,j)=>(j+1)+'. '+s),'请通过正规渠道核实。请勿在初次咨询中发送敏感证件。'].join('\n')
+  const note=['咨询对象　'+offices,'待核实问题　'+q,'相关项目　'+((a.ctx.selected||[]).map(id=>title(course(id))).join('、')||'请补充具体学校及课程'),...prompts.map((s,j)=>(j+1)+'. '+s),'请通过正规渠道核实。请勿在初次咨询中发送敏感证件。'].join('\n')
   dialog('人工核实清单','<p>这是可编辑的咨询草稿。内容不会自动发送。</p><textarea class="long" maxlength="2000" id="brief">'+esc(note)+'</textarea>'+refs(a.refs)+'<div class="actions">'+btn('saveBrief','下载清单','Download','primary')+btn('copyBrief','复制','Copy')+'</div>')
 }
 const commands={
-  home:()=>navigate('home'), new:newChat, catalog:()=>navigate('catalog'),money:()=>navigate('money'), check:()=>navigate('check'),
+  home:()=>{if(!$('#home').hidden&&!homeScreen)newChat();else{navigate('home');if(!homeScreen)lastTop()}}, new:newChat, catalog:()=>navigate('catalog'),money:()=>navigate('money'), check:()=>navigate('check'),
   history:showHistory,about,library,close,picker,
   profile:()=>profileForm(chat.profile),
   setProfile:()=>{chat.profile=readProfile();chat.ctx={};close();render();$input.focus({preventScroll:true})},
   clearProfile:()=>{chat.profile={};chat.ctx={};close();render()},
-  resume:i=>{chat=history[i];navigate('home');lastTop()},
-  delete:i=>{const [c]=history.splice(Number(i),1);if(c===chat){chat=blank();render()}showHistory()},
+  resume:i=>{homeScreen=false;chat=history[i];navigate('home');lastTop()},
+  delete:i=>{const [c]=history.splice(Number(i),1);if(c===chat){homeScreen=true;chat=blank();render()}showHistory()},
   askCourse:id=>{const c=course(id);send(school(c.school).name+' '+c.title+'硕士 '+c.code+' 申请条件')},
   doCompare:()=>{const a=$('#choice0').value,b=$('#choice1').value;if(a===b){$('#choice1').focus();$('#choice1').setCustomValidity('请改选另一个项目');$('#choice1').reportValidity();$('#choice1').onchange=()=>$('#choice1').setCustomValidity('');return}detail([a,b])},
   question:send,example:i=>send(persona.guides[i][1]),pick:selectProgram,resetPick:clearPick,compare:()=>detail(selected()),
   detail:ids=>detail(ids.split(',')),estimate:i=>navigate('money',chat.turns[i].a.ctx),resetMoney:()=>money({}),saveMoney:saveBudget,saveCheck,
-  referral,copyBrief:()=>copy($('#brief').value),saveBrief:()=>download($('#brief').value,'小梦-人工核实清单'),
+  explain,referral,copyBrief:()=>copy($('#brief').value),saveBrief:()=>download($('#brief').value,'小梦-人工核实清单'),
   copy:i=>copy(textAnswer(chat.turns[i].a)),
   export:()=>download('小梦 · 留学咨询记录\n资料核对日 '+persona.updated+'\n\n'+chat.turns.map(({q,a})=>'咨询　'+q+'\n'+textAnswer(a)).join('\n\n'),'小梦-咨询记录')
 }

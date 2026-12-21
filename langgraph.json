@@ -1,0 +1,6 @@
+{
+  "node_version": "24",
+  "graphs": {
+    "xiaomeng": "./src/agent.js:graph"
+  }
+}

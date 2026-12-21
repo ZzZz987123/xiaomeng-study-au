@@ -6,6 +6,8 @@ export const btn=(cmd,text,name='',cls='soft',value='')=>'<button type="button" 
 export const refs=keys=>keys.length?'<div class="refs">'+[...new Set(keys)].map(k=>'<a href="'+esc(sources[k][1])+'" target="_blank" rel="noreferrer noopener">'+icon('Link',13)+esc(sources[k][0])+icon('ArrowUpRight',13)+'</a>').join('')+'</div>':''
 let toastId
 export function notice(message){
+  const root=$('#modal').open?$('#modal'):document.body
+  root.appendChild($('#toast'))
   $('#toast').textContent=message
   $('#toast').classList.add('show')
   clearTimeout(toastId)

@@ -166,5 +166,69 @@
   "cricos": [
     "澳大利亚政府 · CRICOS 注册查询",
     "https://cricos.education.gov.au/"
+  ],
+  "waFee": [
+    "西澳大学 · 2027 国际生学费表",
+    "https://www.fees.uwa.edu.au/Browse/BrowseCourses?feeType=INTPG&feeYear=2027"
+  ],
+  "usPage": [
+    "悉尼大学 · 计算机科学课程与费用",
+    "https://www.sydney.edu.au/courses/courses/pc/master-of-computer-science.html"
+  ],
+  "usBPage": [
+    "悉尼大学 · 商科扩展课程与费用",
+    "https://www.sydney.edu.au/courses/courses/pc/master-of-commerce-extension.html"
+  ],
+  "melFee": [
+    "墨大 · 2027 国际生费表第 9 页",
+    "https://students.unimelb.edu.au/__data/assets/pdf_file/0007/5665147/2027-International-Course-Tuition-Fees-OF_20261216.pdf#page=9"
+  ],
+  "melBFee": [
+    "墨大 · 2027 国际生费表第 10 页",
+    "https://students.unimelb.edu.au/__data/assets/pdf_file/0007/5665147/2027-International-Course-Tuition-Fees-OF_20261216.pdf#page=10"
+  ],
+  "anEN": [
+    "澳国立 · 英语政策表 6",
+    "https://policies.anu.edu.au/ppl/document/ANUP_000408"
+  ],
+  "uqLife": [
+    "昆大 · 布里斯班月度开支表",
+    "https://study.uq.edu.au/university-life/living-in-queensland/cost-living"
+  ],
+  "sydLife": [
+    "悉尼大学 · 生活费用",
+    "https://www.sydney.edu.au/study/fees-and-loans/other-costs/living-costs.html"
+  ],
+  "melLife": [
+    "蒙纳士 MUARC · 墨尔本住宿举例",
+    "https://www.monash.edu/__data/assets/pdf_file/0010/4116637/InternationalStudents_CostofLiving.pdf#page=1"
+  ],
+  "uqAward": [
+    "昆大 · 2027 国际卓越奖学金",
+    "https://scholarships.uq.edu.au/scholarship/uq-international-excellence-scholarship"
+  ],
+  "nsAward": [
+    "新南 · 国际学生奖适用条件",
+    "https://www.scholarships.unsw.edu.au/international-student-award"
+  ],
+  "credit": [
+    "Study Australia · 学分认定与豁免",
+    "https://www.studyaustralia.gov.au/en/plan-your-studies/how-to-apply-to-study/course-credits-and-exemptions.html"
+  ],
+  "phd": [
+    "Study Australia · 研究机会",
+    "https://www.studyaustralia.gov.au/en/plan-your-studies/universities-and-higher-education/research-opportunities"
+  ],
+  "support": [
+    "Study Australia · 学生支持",
+    "https://www.studyaustralia.gov.au/en/life-in-australia/student-support-services/on-campus-and-local-support"
+  ],
+  "usEN": [
+    "悉尼大学 · 英语政策与项目例外",
+    "https://www.sydney.edu.au/study/applying/how-to-apply/international-students/english-language-requirements.html"
+  ],
+  "melApply": [
+    "墨大 · 信息技术申请材料",
+    "https://study.unimelb.edu.au/find/courses/graduate/master-of-information-technology/how-to-apply/"
   ]
 }

@@ -59,7 +59,7 @@ function update(){
     if(!el.validity.valid)invalid=t+'请输入 '+el.min+'～'+el.max+' 之间的有效数值。'
     else values[k]=el.valueAsNumber
   }
-  $('#budgetrefs').innerHTML=refs([...(feeId?[feeId]:[]),'money','budget'])
+  $('#budgetrefs').innerHTML=refs([...(feeId?course(feeId).refs:[]),'money','budget'])
   $('[data-do=saveMoney]').disabled=!!invalid
   if(invalid){$('#result').textContent=invalid;return}
   const {total,cny,parts}=calculate(values)

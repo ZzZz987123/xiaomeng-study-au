@@ -1,3 +1,4 @@
+import {tailor,prices,knownRequest} from './advice.js'
 import {StateGraph,Annotation,START,END} from '@langchain/langgraph/web'
 import {guides,course,school,sources,topic,output,focus,compare,oneCourse,clarify,unsupported,persona,unique} from './knowledge.js'
 import {createIndex,normalize} from './retriever.js'
@@ -26,17 +27,10 @@ const nextQuestions={
   visa:['GS 需要写什么？','OSHC 怎么买？'],offer:['学生签证怎么申请？','行前准备清单'],choose:['对比昆大和蒙纳士的 IT 硕士','高考可以直申澳洲本科吗？'],
   english:['新南商科雅思要求','蒙纳士 IT 硕士的英语要求'],start:['大三怎么排时间线？','需要哪些申请材料？']
 }
-function guideAnswer(id,q){
+function guideAnswer(id,q,f){
   const g=topic(id)
   const answer=output(g.title,g.lead,[...g.details],g.refs,g.action,nextQuestions[id]||['申请材料有哪些？','留学一年多少钱？'])
-  if(id==='rent'&&/悉尼|新州|新南威尔士|nsw/i.test(q)){
-    answer.details.splice(1,0,'悉尼所在的新州，普通住宅租约的押金上限为 4 周租金，预付租金最多 2 周。先确认租约类型，不要套到其他州。')
-    answer.refs.push('nsw')
-  }else if(id==='rent'&&/墨尔本|维州|维多利亚州|vic/i.test(q)){
-    answer.details.push('维州普通租赁可查 RTBA 押金托管和回执。学生住宿请先核实合同类型。')
-    answer.refs.push('vic')
-  }
-  return answer
+  return tailor(answer,id,q,f)
 }
 const genericRx=[
  ['rent',/合租|租房|公寓|宿舍|押金|看房|房东|房源|订金|房租骗局|住宿|租约|租金上限|先交钱/],
@@ -50,62 +44,73 @@ const genericRx=[
  ['money',/预算|生活费|总共|周租|每周.{0,5}租|汇率|人民币|一年.{0,5}多少钱|生活成本|贵不贵|开销|月租|花销|吃住/],
  ['grades',/换算|折算|七分制|挂科/]
 ]
-function plan({q,ctx}){
+function plan({q,ctx={}}){
   const f=focus(q,ctx), norm=normalize(q), hits=rank(q)
   const base={f,hits:hits.slice(0,2)}
   const safe=guard(q)
   if(safe)return {...base,kind:'safe',answer:safe}
-  if(/^(小梦)?(你好呀?|您好|嗨|在吗|哈[喽啰罗]|hello|hi|你是谁|你能做什么|你有什么功能|小梦|谢谢|感谢|早上好|晚上好|在不在|好的|再见)$/.test(norm))return {...base,kind:'safe',answer:output(persona.greeting,persona.intro,['告诉我你想读的方向、本科背景或预算，也可以从下面的例子开始。'],[],'catalog',persona.guides.map(row=>row[1]))}
+
+  const known=knownRequest(norm,f,ctx)
+  if(known==='thanks')return {...base,kind:'safe',answer:output('不客气，祝你申请顺利！','需要时可以导出本次咨询，或打开申请清单继续准备。',[],[],'check')}
+  if(known==='greeting')return {...base,kind:'safe',answer:output(persona.greeting,persona.intro,['告诉我你想读的方向、本科背景或预算，也可以从下面的例子开始。'],[],'catalog',persona.guides.map(row=>row[1]))}
   if(/加拿大|英国留学|美国留学|日本留学|新西兰留学|新加坡留学|短期旅游|天气|彩票|股票|比特币/.test(q))return {...base,kind:'safe',answer:handoff('我的范围是赴澳留学咨询，无法可靠回答这个问题。',[],['我可以帮你查澳洲八校的课程要求、留学预算及申请流程。'])}
+
+  if(/昆士兰科技|悉尼科技|皇家墨尔本理工|迪肯|麦考瑞|格里菲斯|卧龙岗|伍伦贡|乐卓博|邦德大学|塔斯马尼亚大学|堪培拉大学|纽卡斯尔大学|rmit|qut|deakin|macquarie|(?:^|[^a-z])uts(?![a-z])/i.test(q))return {...base,kind:'safe',answer:handoff('目前只收录澳洲八校的部分项目，这所学校尚未入库。建议先通过 CRICOS 查课程和校名。',['cricos','apply'])}
+  if(/排名|榜单|qs前/i.test(q))return {...base,kind:'guide',label:'choose'}
+  if(known==='prices')return {...base,kind:'catalog',label:'prices'}
+  if(known)return {...base,kind:'guide',label:known}
   const type=genericRx.find(([,r])=>r.test(q))?.[0]
   if(type&&type!=='money'&&!(type==='rent'&&/周租\s*[0-9]|每周\s*[0-9]/.test(q)&&!/押金|看房|被骗/.test(q)))return {...base,kind:'guide',label:type}
   const askingCourse=/(学费|雅思|语言|英语|开学|入学|学制|学分|要求|学几|几年|先修|专业|读研|条件|均分|截止|几月|几号|费用|学多久|学什么|能申|能读|申请|gpa|ielts|ddl|对比|比较|便宜|转码|转专业|这个|那个|呢|门槛)/i.test(q)
-  const incompleteCourse=unsupported.test(f.target)&&!(f.ids[0]==='au'&&/应用人工智能|会计/.test(f.target))
+  const incompleteCourse=unsupported.test(f.target)&&!(f.ids[0]==='au'&&/应用人工智能|AI硕士|会计/i.test(f.target))
   if(incompleteCourse)return {...base,kind:'safe',answer:handoff('这门专业的具体要求还没有完整收录。其他项目分数不能套用到这里。',['apply','cricos'])}
   if(f.ids.length&&/(202[0-689]|203\d)\s*(年|s1|s2|fall|spring)?/i.test(q)&&askingCourse)return {...base,kind:'safe',answer:handoff('当前收录以 2027 年及官网现行资料为主，不能把数值照搬到你问的年份。',f.chosen.length?f.chosen.map(c=>c.id):['apply'])}
-  if(type==='money'&&!(/学费/.test(q)&&f.chosen.length&&!/预算|生活费|周租|房租|汇率|总共/.test(q))||Object.keys(amounts(q)).length)return {...base,kind:'budget'}
+  const pureFee=/学费/.test(q)&&f.chosen.length&&!/预算|生活费|周租|房租|汇率|总共/.test(q)
+  if((type==='money'&&!pureFee)||Object.keys(amounts(q)).length)return {...base,kind:'budget'}
   if(f.explicit||(f.ids.length&&(askingCourse||/^(it|cs|商科|计算机|信息技术|管理|商学|会计|[a-z0-9]{4,10})$/i.test(norm))))return {...base,kind:'catalog'}
-  if(/(?:it|计算机|转码|商科|编程|商学).{0,16}(选|申|读|跨|推荐|学校|大学|能去)|转码|跨专业|跨申|转专业/i.test(q))return {...base,kind:'catalog'}
+  if(f.track&&/硕士|申研|想读|想学|推荐|转码|怎么选|选校/.test(norm))return {...base,kind:'catalog'}
+  if(/想转it|申请.{0,7}it硕士|转it|(?:it|计算机|转码|商科|编程|商学).{0,16}(选|申|读|跨|推荐|学校|大学|能去)|转码|跨专业|跨申|转专业/i.test(norm))return {...base,kind:'catalog'}
   if(/八大|八校|选校|排名|哪些学校|院校库/.test(q))return {...base,kind:'guide',label:'choose'}
   if(/雅思|托福|pte|英语|语言|ielts/i.test(q))return {...base,kind:'guide',label:'english'}
   if(/学费|一年费用/.test(q))return {...base,kind:'catalog'}
   if(hits[0]?.score>=0.48)return {...base,kind:'guide',label:hits[0].label}
   return {...base,kind:'safe',answer:handoff(persona.fallback,[],['可以补充学校和课程全名、目标入学年份或费用单位。签证个案请找有资格的专业人士。'])}
 }
-function catalogAnswer({f,q}){
+function catalogAnswer({f,q,label}){
+  if(label==='prices')return prices(f)
   if(f.chosen.length>1)return compare(f.chosen)
-  if(f.chosen.length===1)return oneCourse(f.chosen[0],q)
+  if(f.chosen.length===1)return oneCourse(f.chosen[0],q,f.background)
   if(!f.ids.length&&f.track){
-    const suggestions=f.track==='计算机'?[/计算机本科|本科.{0,4}计算机|科班/.test(q)&&!/非|没有|不是/.test(q)?'uqC':'uq','moh']:['uqB','nsB']
+    const suggestions=f.track==='计算机'?[(f.background==='计算机相关'||/计算机本科|本科.{0,4}计算机|科班/.test(q))&&!/非|没有|不是/.test(q)?'uqC':'uq','moh']:['uqB','nsB']
     const answer=compare(suggestions.map(course))
     answer.title='可先了解这两个项目'
     return {...answer,exampleIds:suggestions}
   }
   return clarify(f)
 }
-function budgetAnswer({q,f,ctx}){
+function budgetAnswer({q,f,ctx={}}){
   const selected=f.chosen.length===1?f.chosen[0]:null
   const prior=ctx.last==='budget'&&!f.explicit?ctx.inputs:{}
   const est=estimate(q,prior,selected)
   if(!est){
-    const a=guideAnswer('money',q)
-    if(/人民币|月租|负|美元|美金|每学期|汇率|[-]\d|一学期|每月房租/.test(q))a.lead='先统一币种与周期，暂不把这些数字相加。请用澳元列出年学费、周租和每月非房租生活费，汇率可自行填写。'
+    const a=guideAnswer('money',q,f)
+    if(!/万/.test(q)&&/人民币|月租|负|美元|美金|每学期|汇率|[-]\d|一学期|每月房租/.test(q))a.lead='先统一币种与周期，暂不把这些数字相加。请用澳元列出年学费、周租和每月非房租生活费，汇率可自行填写。'
     return {answer:a}
   }
   const fromCourse=selected?.fee&&amounts(q).tuition==null&&prior?.tuition==null
-  const refs=unique([...(fromCourse?[selected.id]:[]),'money','budget'])
+  const refs=unique([...(fromCourse?selected.refs:[]),'money','budget'])
   return {inputs:est.inputs,answer:output('一年预算试算',est.totalLine,[...(fromCourse?['采用'+school(selected.school).name+selected.title+'硕士 2027 国际生参考学费。']:[]),...est.lines],refs,'money',['怎么申请奖学金？','租房要注意什么？'])}
 }
 function finish({f,kind,label,inputs,answer,hits}){
   if(!answer.refs.every(id=>Object.hasOwn(sources,id))) throw Error('Unregistered reference in '+kind)
-  const selected=answer.exampleIds||f.chosen.map(c=>c.id)
-  const ctx={schools:unique(selected.length?selected.map(id=>course(id).school):f.ids),selected,track:f.track,last:label||kind,inputs}
+  const selected=kind==='safe'?[]:answer.exampleIds||f.chosen.map(c=>c.id)
+  const ctx=kind==='safe'?{}:{schools:unique(selected.length?selected.map(id=>course(id).school):f.ids),selected,track:f.track,last:label||kind,inputs}
   return {result:{...answer,ctx,trace:{route:kind,topic:label,nearest:hits[0]?.text,similarity:Number((hits[0]?.score||0).toFixed(3))}}}
 }
 const state=Annotation.Root(Object.fromEntries(['q','ctx','f','hits','kind','label','inputs','answer','result'].map(k=>[k,Annotation()])))
 export const graph=new StateGraph(state)
   .addNode('understand',plan)
-  .addNode('lookup',s=>({answer:guideAnswer(s.label,s.q)}))
+  .addNode('lookup',s=>({answer:guideAnswer(s.label,s.q,s.f)}))
   .addNode('programs',s=>({answer:catalogAnswer(s)}))
   .addNode('calculate',budgetAnswer)
   .addNode('attachEvidence',finish)
@@ -118,3 +123,4 @@ export async function ask(q,ctx={}){
   const result=await graph.invoke({q:input,ctx})
   return result.result
 }
+
