@@ -11,13 +11,13 @@ function renderPrograms(){
   $('#programs').innerHTML=list.map(c=>{
     const s=school(c.school), on=picked.has(c.id)
     return '<article class="program '+(on?'selected':'')+'"><div class="between"><span class="tag">'+s.short+'</span><small>'+icon('MapPin',14)+s.city+'</small></div><h3>'+s.name+'</h3><p>'+c.title+'硕士 '+c.code+'</p><small>'+c.duration+' · '+c.track+'</small><div class="between">'+btn('detail','查看详情','BookOpen','plain',c.id)+btn('pick',on?'已选':'对比',on?'Check':'Plus','soft',c.id)+'</div></article>'
-  }).join('')||'<p>没有匹配项目。试试校名、城市或课程代码。</p>'
+  }).join('')||'<p>精研项目中没有匹配。<button class="soft" data-do="directory">到全澳院校中搜索</button></p>'
   $('#comparebar').innerHTML='<span>已选 '+picked.size+' / 3</span>'+btn('resetPick','清空','','plain')+btn('compare','开始对比','Scale','primary')
   $('#comparebar button:last-of-type').disabled=picked.size<2
 }
 function catalog(){
-  $('#tools').innerHTML=head('院校库','澳洲八校 · '+courses.length+' 个硕士项目。选择 2～3 项，逐行核对入学要求。')+
-   '<div class="filters"><label class="search">'+icon('Search')+'<input id="search" placeholder="搜学校、城市、方向或代码" aria-label="搜索项目" value="'+esc(query)+'"></label><select id="track" aria-label="筛选专业">'+opts([['','全部方向'],['计算机','计算机'],['商科','商科']],filter)+'</select><div class="line" id="comparebar"></div></div><section id="programs"></section><p class="note">展示已核实的样本项目，各校还有其他专业。点击详情可前往院校官网。</p>'
+  $('#tools').innerHTML=head('精研项目对比','八校精选 · '+courses.length+' 个硕士项目。点击上方“全澳院校”可查其他学校或专业。')+
+   '<div class="filters"><label class="search">'+icon('Search')+'<input id="search" placeholder="搜精研学校、城市或代码" aria-label="搜索项目" value="'+esc(query)+'"></label><select id="track" aria-label="筛选专业">'+opts([['','全部方向'],['计算机','计算机'],['商科','商科']],filter)+'</select><div class="line" id="comparebar"></div></div><section id="programs"></section><p class="note">展示已核实的样本项目，各校还有其他专业。点击详情可前往院校官网。</p>'
   $('#search').oninput=e=>{query=e.target.value;renderPrograms()}
   $('#track').onchange=e=>{filter=e.target.value;renderPrograms()}
   renderPrograms()

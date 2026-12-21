@@ -58,7 +58,7 @@ export function nationalPlan(q,f,ctx={}){
  const codes=identifiers.filter(id=>row(id))
  const ids=matchPlace(q),isOther=ids.some(i=>!idSetting.has(providers[i][0]))
  const target=q.split(/想申请|打算申|想学|想读|申请(?=[^?？]*(?:硕士|学士|本科|博士))|转读|想转|跨申|改成|改为|换成|要读|读(?=.{1,9}(?:硕士|研究生))/).at(-1)||q
- const subject=detectSubject(target.replace(/(?:it|信息技术|计算机)(?:硕士)?(?:对|要学|需要|学什么|要什么).*数学/i,"信息技术").replace(/非计算机本科|计算机本科(?!$)|本科专业为.{1,7}[，,]/g,''))
+ const subject=detectSubject(target.replace(/(?:it|信息技术|计算机)\s*(?:硕士)?(?:对|要学|需要|学什么|要什么).*数学/i,"信息技术").replace(/非计算机本科|计算机本科(?!$)|本科专业为.{1,7}[，,]/g,''))
  const follow=!!prev&&/这个|那个|这几|第[一二三123]个|它|同校|学费|另一个|条件|雅思|英语|年限|多久|认证|要求|材料|学制|怎么样|换成|换到|有哪些|代码|课程|语言|截止|开学|呢|哪个|还有|分数|费用|一共|比较|第一项|校区|对比/.test(q)
  const ordinal=q.match(/第([一二三123])(?:项|个|所|门|条)/)
  if(!codes.length&&ordinal&&prev?.shown){

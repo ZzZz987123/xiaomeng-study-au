@@ -25,12 +25,12 @@
 <section id="conversation" hidden><div class="chatbar"><button data-do="home" class="plain">§ArrowLeft 返回首页</button><div class="line"><button data-do="export" class="plain">§Download 导出</button><button data-do="new" class="soft">§Plus 新对话</button></div></div><div id="messages" role="log" aria-live="polite"></div></section>
 <div id="dock">
 <form id="composer">
-<label class="sr" for="question">咨询小梦</label><textarea id="question" rows="1" maxlength="500" placeholder="想去澳洲留学？聊聊你的背景、目标院校或预算…"></textarea>
-<div class="bar"><div class="line"><button type="button" data-do="profile" class="chip">§UserRound <span>填写背景</span></button><button type="button" data-do="picker" class="chip">§Scale 院校对比</button></div><div class="line"><small class="hotkey">Enter 发送</small><button type="submit" aria-label="发送" title="发送" id="send">§ArrowUp</button></div></div>
+<label class="sr" for="question">咨询小梦</label><textarea id="question" rows="1" maxlength="500" placeholder="想去澳洲留学？试试“悉大护理硕士”或“墨尔本的建筑学本科”"></textarea>
+<div class="bar"><div class="line"><button type="button" data-do="profile" class="chip">§UserRound <span>填写背景</span></button><button type="button" data-do="picker" class="chip">§Scale 院校对比</button><button type="button" class="chip nationalChip" data-do="directory">§Globe 全澳专业</button></div><div class="line"><small class="hotkey">Enter 发送</small><button type="submit" aria-label="发送" title="发送" id="send">§ArrowUp</button></div></div>
 </form>
 </div>
 <section id="examples"><h2>可以这样问我</h2><div id="guides"></div></section>
-<footer><button data-do="about">§ShieldCheck <span>依据院校与政府官网整理</span><i></i>资料核对至 §date</button></footer>
+<footer><button data-do="about">§ShieldCheck <span>全澳课程名录 2026.12.01</span><i></i>精选资料核对至 §date</button></footer>
 </main>
 <main id="tools" class="wrap" hidden></main>
 <dialog id="modal" aria-labelledby="dialogtitle"><div class="modal-head"><h2 id="dialogtitle"></h2><button class="round" data-do="close" aria-label="关闭">§X</button></div><div id="content"></div></dialog>

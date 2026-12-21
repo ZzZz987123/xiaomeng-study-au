@@ -194,3 +194,17 @@ label .field,label select{margin-top:7px}
 }
 @media(max-width:375px){.nav svg{display:none}.intro p{font-size:12px}.chip{max-width:30vw;padding:6px 7px}#guides button{padding:11px}.chatbar .line{gap:6px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.avatar{content:var(--avatar);background-image:var(--avatar);background-position:center;background-size:cover}
+.dbhead h1{font-size:30px}.dbhead{margin-bottom:18px}.dbtabs,.dbtools,.fieldlabels,#dbbar,#dbpages{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.dbtabs{float:right;padding:4px;background:#ffffffad;border:1px solid #dbe7fa;border-radius:16px}.dbtools .search{flex:1;min-width:238px}.dbtools select{max-width:220px;width:auto}.dbtools input{min-width:0;width:100%}
+#dbfields{margin:18px 0;padding:12px 15px;background:#ffffffcc;border:1px solid #d7e6fd;border-radius:18px}
+.fieldlabels{gap:5px}.fieldlabels button,.dbtabs button{font-size:13px;padding:8px 12px;border-radius:13px}.fieldlabels .plain:hover{background:#eaf3ff}
+.subfields{border-top:1px solid #e5edfa;margin-top:10px;padding-top:12px}.subfields .note{flex:1;margin:0;font-size:13px;min-width:210px}
+#dbbar{justify-content:space-between;margin:18px 0;font-size:14px;scroll-margin-top:100px}#dbbar b{color:#225be9}#dbrows{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.dbcard{display:flex;flex-direction:column;overflow-wrap:anywhere;min-width:0}.dbcard h3{font-size:17px;line-height:1.35;margin-bottom:4px}.dbcard p{color:#43618b}.dbcard .between:last-child{margin-top:auto;padding-top:20px;flex-wrap:wrap}.dbcard .tag{font-size:12px;padding:5px 9px}
+.ledgerlink{color:#2059da;font-size:14px}.nomatch{grid-column:1/-1}#dbpages{justify-content:center;margin:24px 0}.actions{flex-wrap:wrap}#dbsearch{font-size:14px}
+nav{gap:clamp(12px,2vw,32px);margin-right:0}
+@media(max-width:1020px){.dbtabs{float:none;width:fit-content;margin-bottom:15px}#dbrows{grid-template-columns:repeat(2,minmax(0,1fr))}.nav{font-size:13px}nav{gap:10px}.nav svg{display:none}}
+@media(max-width:720px){#dbrows{grid-template-columns:1fr}.dbtools select{max-width:43%;min-width:0;font-size:12px;padding:0 6px}.dbtools .search{min-width:100%}.subfields select{max-width:100%;width:100%}.dbtools{gap:5px}.dbtools .soft{padding:9px}.nav{font-size:12px;padding:0;flex:1;justify-content:center}.navrow nav{gap:0}.nationalChip svg{display:none}.chip{padding:6px 7px}.bar .line{gap:4px}.dbtabs{gap:0}.fieldlabels button,.dbtabs button{padding:7px 8px;font-size:12px}.dbhead h1{font-size:25px}.dbcard{padding:16px}.dbcard .between{gap:5px}.bar .chip{font-size:12px}#dbfields{padding:9px}}
+@media(max-width:410px){.bar .chip svg{display:none}.bar .chip{font-size:11px;padding:6px}.nav{font-size:11px}}
