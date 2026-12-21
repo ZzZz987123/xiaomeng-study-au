@@ -1,4 +1,4 @@
-import { providers, findRows, samples, nameOf, fmt, meta } from './registry.js'
+import { providerCodes, findRows, samples, nameOf, fmt, meta } from './registry.js'
 import { output, unique, topic } from './knowledge.js'
 const tips = {
   '01': '区分授课、实验与研究路径。列出数学、化学、生物或实验训练的课程大纲，研究方向再核对课题组与导师。',
@@ -81,7 +81,7 @@ export function guidance(key = '') {
 export function nationalAnswer(q, { filter }, flags) {
   const rows = findRows(filter)
   const picks = samples(rows, filter)
-  const selectedIds = filter.ids.map((i) => providers[i][0])
+  const selectedIds = filter.ids.map((i) => providerCodes[i])
   const noCourse = filter.ids.filter((i) => !rows.some((r) => r[1] === i))
   const selected = picks.map((r) => r[0])
   const k = filter.key || picks[0]?.[4] || ''

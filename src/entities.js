@@ -1,7 +1,8 @@
 import { courses, course, unique } from './knowledge.js'
 import {
   coreIds,
-  providers,
+  providerCodes,
+  providerIndex,
   matchPlace,
   row,
   detectSubject,
@@ -13,7 +14,7 @@ import { amounts } from './budget.js'
 
 const coreByProvider = new Map(Object.entries(coreIds).map(([id, code]) => [code, id]))
 const corePositions = Object.fromEntries(
-  Object.entries(coreIds).map(([id, code]) => [id, providers.findIndex((p) => p[0] === code)])
+  Object.entries(coreIds).map(([id, code]) => [id, providerIndex(code)])
 )
 const clean = (t) => t.replace(/[\s()（）,、.–-]/g, '')
 const catalog = courses.map((c) => ({
@@ -69,8 +70,8 @@ function pickWithin(id, track, target, previous) {
 }
 function parseProgram(text, ctx = {}, inherit) {
   const locations = matchPlace(text)
-  const idsFromText = unique(locations.map((i) => coreByProvider.get(providers[i][0])).filter(Boolean))
-  const other = locations.some((i) => !coreByProvider.has(providers[i][0]))
+  const idsFromText = unique(locations.map((i) => coreByProvider.get(providerCodes[i])).filter(Boolean))
+  const other = locations.some((i) => !coreByProvider.has(providerCodes[i]))
   const target = targetText(text)
   const normalized = clean(target)
   const coded = catalog.filter((t) => t.code?.test(text)).map((t) => t.c)
@@ -175,7 +176,7 @@ function directoryState(text, f, prev, subject, level, region, codes, all) {
     follow ||
     (nonMaster && (ids.length || subject || region)) ||
     (region && (level || /院校|学校|大学|课程|专业|有哪些/.test(text))) ||
-    (/^[0-9]{5}[a-z]$/.test(text) && ids.length) ||
+    (/(?:^|cricos\s*)[0-9]{5}[a-z](?![a-z0-9])/.test(text) && ids.length) ||
     (!f.ids.length && subject && /哪些大学|学校推荐|学校开设|哪些学校/.test(text))
   )
   return { filter: query, needed, nonMaster: !!nonMaster, outside }
@@ -194,7 +195,7 @@ export function extractEntities(input, ctx = {}) {
   const rawCodes = unique(
     (q.match(courseCode) || [])
       .map((t) => t.toUpperCase())
-      .filter((c) => /[A-Z]$/.test(c) || q.includes('cricos'))
+      .filter((c) => /[A-Z]$/.test(c) || c.startsWith('0') || q.includes('cricos'))
   )
   const cricos = rawCodes.filter((k) => row(k))
   if (refIndex >= 0 && ctx.directory?.shown?.[refIndex] && !cricos.length)
@@ -254,10 +255,10 @@ export function extractEntities(input, ctx = {}) {
     brief: {
       schools: unique(
         (active ? directory.filter.ids : f.locations)
-          .map((i) => providers[i][0])
+          .map((i) => providerCodes[i])
           .concat(
             active
-              ? cricos.map((c) => providers[row(c)[1]][0])
+              ? cricos.map((c) => providerCodes[row(c)[1]])
               : f.ids.map((id) => coreIds[id]).filter(Boolean)
           )
       ),

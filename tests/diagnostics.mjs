@@ -4,13 +4,12 @@ import fs from 'node:fs'
 import { ask } from '../src/agent.js'
 import { courses, school, sources } from '../src/knowledge.js'
 import {
-  providers,
+  getProviders,
   nameOf,
   meta,
   allRows,
   findRows,
   row,
-  places,
   matchPlace,
   fields,
   fieldKeys,
@@ -224,6 +223,7 @@ for (const tuition of [42000, 50000, 60952, 68480])
       }
 for (const r of rows) logs.push({ ...r, was: before.money.find((m) => m.g === r.group).pass === 48 })
 const all = allRows()
+const providers = getProviders()
 assert.equal(providers.length, meta.providers)
 assert.equal(all.length, meta.courseCount)
 assert.equal(new Set(all.map((t) => t[0])).size, meta.courseCount)

@@ -1,5 +1,5 @@
 import {directory,nationalTools} from './directory.js'
-import {providers,row,courseLink,nameOf,fieldKeys,nameFor} from './registry.js'
+import {row,courseLink,nameOf,fieldKeys,nameFor} from './registry.js'
 import {askSync} from './engine.js'
 import {course,school,courses,title,sources,persona} from './knowledge.js'
 import {icon,guideArt} from './art.js'
@@ -162,4 +162,5 @@ $input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!
 navigate('home')
 document.documentElement.style.setProperty('--avatar','url("'+$('#model img').src+'")')
 mountKoala($('#model'))
+
 

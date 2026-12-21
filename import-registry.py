@@ -2,7 +2,7 @@
 Use the exact editions named in src/registry-meta.json. Recheck classification and course pages on refresh.
 Run python import-registry.py PATH_TO_THE_THREE_CSVS (inst.csv courses.csv cloc.csv).
 """
-import base64,collections,csv,gzip,hashlib,json,re,sys
+import collections,csv,hashlib,json,re,subprocess,sys
 from pathlib import Path
 p=Path(sys.argv[1])
 def rows(name):
@@ -38,9 +38,9 @@ for r in rows('courses'):
 assert len(set(c[0] for c in courses))==len(courses)
 assert all(c[4][:2] in labels for c in courses)
 counts=collections.Counter(c[4][:2] for c in courses)
-courseData=json.dumps(courses,ensure_ascii=False,separators=(',',':')).encode()
 meta={'edition':'2026-12-01','publisher':'Australian Government, Department of Education','license':'CC BY 2.5 Australia','source':'https://data.gov.au/data/dataset/cricos','providers':len(schools),'activeProviders':len(set(c[1] for c in courses)),'courseCount':len(courses),'counts':counts,'levels':levels,'extra':extra,'hashes':{k:hashlib.sha256((p/(k+'.csv')).read_bytes()).hexdigest() for k in ['courses','cloc','inst']}}
 Path('src/registry-meta.json').write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding='utf8')
-def packed(raw):return json.dumps(base64.b64encode(gzip.compress(raw,compresslevel=8,mtime=0)).decode('ascii'))
-Path('src/registry-data.js').write_text('export const schoolData='+packed(json.dumps(schools,ensure_ascii=False,separators=(',',':')).encode())+'\nexport const courseData='+packed(courseData)+'\n',encoding='utf8')
-print(len(schools),len(courses), len(courseData),len(packed(courseData)),levels,extra,list(set(c[7] for c in courses if len(c[7])<5)))
+
+subprocess.run(['node', 'scripts/pack-registry.mjs'], check=True,
+               input=json.dumps([schools, courses], ensure_ascii=False, separators=(',', ':')).encode('utf-8'))
+
