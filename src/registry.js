@@ -23,7 +23,7 @@ export function allRows(){
 export function row(code){const data=allRows();return data[byCode.get(code)]}
 export const titleFor=r=>nameOf(r[1])+' · '+r[2]
 export const courseLink=code=>'https://cricos.education.gov.au/Course/CourseDetails.aspx?CourseCode='+encodeURIComponent(code)
-export const fmt=r=>r[0]+' ｜ '+levelNames[r[3]]+' ｜ '+r[6]+' 周 ｜ '+(r[7]||'地点待核')
+export const fmt=r=>r[0]+' ｜ '+levelNames[r[3]]+' ｜ '+(r[6]?r[6]+' 周':'时长待核')+' ｜ '+(r[7]||'地点待核')
 const aliasesSorted=Object.entries(aliases).flatMap(([id,a])=>a.split('|').map(s=>[s.toLowerCase(),id])).sort((a,b)=>b[0].length-a[0].length)
 export function matchPlace(text){
  const lower=text.toLowerCase(),plain=norm(text)

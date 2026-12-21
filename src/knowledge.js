@@ -20,7 +20,7 @@ export const unsupported=/护理|医学|医科|法律|法学|建筑|土木|机�
 const tech=/计算硕士|计算机|信息技术|电脑科学|应用人工智能|AI硕士|转码|程序员|编程|码农|学it|读it|it专业|it硕士|(?:^|[^a-z])(?:it|cs|mit|mcs)(?![a-z])|comput(?:ing|er science)|information technology|应用人工智能/i
 const business=/accounting|商科|商业|管理(?:学|硕士)?|commerce|management|business|商学|会计|商学院/i
 export function focus(raw,ctx={}){
-  const q=raw.toLowerCase().replace(/\b(uq|monash|unsw|unimelb|anu|uwa|adelaide)(?=\d{4}|mc-|mmgnt|maita|maacc|[cb]600\d)/gi,'$1 ').replace(/(?<=[\u4e00-\u9fff])\s+|\s+(?=[\u4e00-\u9fff])/g,'')
+  const q=raw.toLowerCase().replace(/\badelaide\b(?=\s+master\b)/g,'adelaide university').replace(/\b(uq|monash|unsw|unimelb|anu|uwa|adelaide)(?=\d{4}|mc-|mmgnt|maita|maacc|[cb]600\d)/gi,'$1 ').replace(/(?<=[\u4e00-\u9fff])\s+|\s+(?=[\u4e00-\u9fff])/g,'')
   const matches=courses.filter(c=>c.code&&new RegExp('(?<![a-z0-9])'+c.code+'(?![a-z0-9])','i').test(q))
   const schoolsNow=unique([...sortedSchools(q),...matches.map(c=>c.school)])
   const ids=schoolsNow.length?schoolsNow:ctx.schools||[]

@@ -68,7 +68,7 @@ function plan({q,ctx={}}){
   const nationwide=nationalPlan(q,f,ctx)
   if(nationwide)return {...base,kind:'directory',answer:nationalAnswer(q,nationwide)}
   if(f.ids.length&&differentYear(q)&&/学费|要求|录取|门槛|条件|雅思|语言|截止|入学|学制|费用|申请/.test(q))return {...base,kind:'safe',answer:handoff('当前精研项目以 2027 年材料为主，不能把数值照搬到你问的年份。',f.chosen.length?f.chosen.map(c=>c.id):['apply'])}
-  if(f.chosen.length===1&&/材料|文件|成绩单/.test(q)&&/学费|费用|雅思|语言要求/.test(q)&&!unsupported.test(f.target))
+  if(f.chosen.length===1&&/材料|文件|成绩单/.test(q)&&/学费|费用|雅思|语言要求/.test(q)&&(!unsupported.test(f.target)||f.ids[0]==='au'))
     return {...base,kind:'catalog',label:'joint'}
   if(!f.chosen.length){
     const guided=[
@@ -86,7 +86,7 @@ function plan({q,ctx={}}){
       ['rent',/靠谱的住处|找住处/],['insurance',/学校.{0,6}保险|校方.{0,6}保险/],
       ['start',/出国念书.*着手|留澳读书.*起点/],
       ['cities',/布里斯班.{0,6}悉尼|生活成本对比/],
-      ['money',/除了学费|学杂住宿|其他开销/]]
+      ['money',/除了学费|学杂住宿|其他开销|申请大学要多少钱/]]
     const chosenGuide=guided.find(([,test])=>test.test(q))
     if(chosenGuide)return {...base,kind:'guide',label:chosenGuide[0]}
   }

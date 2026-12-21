@@ -53,6 +53,7 @@ const profileIds=ctx=>(ctx.schools||[]).map(id=>providers.findIndex(t=>t[0]===co
 const fieldPlan=/专业|学校|院校|课程|申|读|学科|大学|院系|择校|入学|学制|选校|本科|硕士|博士|查|代码|费用|学费|语言|雅思|条件|要求|背景|比较|对比|有哪|推荐|资格|认证|能去|分数|途径|怎么|哪些|什么|项目|几周|多久|多少钱|换成|改成|转专业|方向|college|university|master|bachelor|diploma/i
 export function nationalPlan(q,f,ctx={}){
  const prev=ctx.directory
+ if(/翻译公证|材料.*公证|本科直入|高中.*学士|雅思不够|英语不够|后补语言|学校的英语要求|英语要求是|语言班怎么配|语言班.*后补/.test(q))return
  if(specialFAQ.test(q)&&!/课程代码|cricos\s*\w{6}/i.test(q))return
  const identifiers=q.toUpperCase().match(/(?<![A-Z0-9])(?:\d{6}[A-Z0-9]|\d{5}[A-Z])(?![A-Z0-9])/g)||[]
  const codes=identifiers.filter(id=>row(id))
@@ -65,9 +66,9 @@ export function nationalPlan(q,f,ctx={}){
    const id=prev.shown['一二三123'.indexOf(ordinal[1])%3]
    if(id)codes.push(id)
  }
- const level=detectLevel(target),region=detectRegion(q)
+ const level=detectLevel(target.replace(/(?:我|我的)?本科.{0,14}?(?:想去|打算去|想要|想读|想申)/,' ')),region=detectRegion(q)
  const hot=/全部课程|全澳|全国院校|全国课程|注册课程|所有学校|所有专业|所有大学|全学科|有哪些专业|八大以外|除了八大|专业目录|CRICOS查询/i.test(q)
- const verified=f.matched||f.chosen.some(c=>q.includes(c.title+'硕士')||q.toLowerCase().includes(c.en.toLowerCase()))
+ const verified=f.matched||f.chosen.some(c=>q.includes(c.title.normalize('NFKC')+'硕士')||q.toLowerCase().includes(c.en.toLowerCase()))
  const narrow=subject&&!['02','0201','08'].includes(subject.key)
  const alt=!!subject&&(['0801','0701','070101','0909','0603','020119'].includes(subject.key)||subject.key.startsWith('*'))
  const wantsDetail=/(?:雅思|学费|多少钱|费用|门槛|语言|条件|录取|均分|学分|专业|时长|几年|要求|学制|校区|截止)/.test(q)
@@ -106,6 +107,7 @@ export function nationalAnswer(q,{filter,wantsDetail}){
  if(noCourse.length)lines.push('当前条件下未匹配到 '+noCourse.map(nameOf).join('、')+'。不会用其他学校的条件补齐。')
  for(const r of picks)lines.push(nameOf(r[1])+' · '+r[2]+'\n'+fmt(r))
  if((filter.key||filter.codes.length)&&rows.length)lines.push(tip)
+ if(/预算|人民币|万澳元/.test(q))lines.push('你的预算需要和专业一起核算。请说明币种、每年还是全程、是否包含生活费，在“预算计算”中用目标学校的年学费和个人租金试算。')
  if(askPrice||askGate||differentYear(q)){
   lines.unshift(lead)
   lead=differentYear(q)?'不能把数值照搬到你指定的年份。请按具体开学季向学校核对当年条件。':askGate?'这项具体要求没有完整收录，其他项目的分数不能直接套用。请按下列课程代码向院校核实。':'这些课程所问年份的逐项学费尚未入库。我可以给出注册信息，不能把登记费用当作当年学费。'

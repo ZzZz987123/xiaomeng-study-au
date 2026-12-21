@@ -63,7 +63,7 @@ function render(append=false){
     const turns=partial?answerHtml(last,chat.turns.length-1):chat.turns.map(answerHtml).join('')
     root.insertAdjacentHTML('beforeend',turns+'<div class="follow">'+last.a.follow.map(followButton).join('')+'</div>')
   }else root.replaceChildren()
-  $input.placeholder=last?'继续提问…':(innerWidth<=680?'聊聊你的背景、目标院校或预算…':'想去澳洲留学？聊聊你的背景、目标院校或预算…')
+  $input.placeholder=last?'继续提问…':(innerWidth<=680?'聊聊你的背景、目标院校或预算…':'试试“悉大护理硕士”或“昆士兰科技大学学什么专业”…')
   $input.value=chat.draft
   fit()
 }

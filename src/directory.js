@@ -34,7 +34,7 @@ function renderPage(){
   return '<article class="program dbcard">'+tag(code)+'<h3>'+E(nameOf(i))+'</h3><p>'+E(name)+'</p><small>'+E(brand)+'</small><div class="between">'+homepage(i)+go('dbschool','看课程',code)+'</div></article>'
  }
  const r=item,on=picked.has(r[0]),i=r[1]
- return '<article class="program dbcard '+(on?'selected':'')+'"><div class="between">'+tag(levelNames[r[3]])+'<small>'+E(r[0])+'</small></div><h3>'+E(r[2])+'</h3><p>'+E(nameOf(i))+'</p><small>'+E(nameFor(r[4]))+' · '+r[6]+' 周 · '+E(r[7]||'地点待核')+'</small><div class="between">'+go('dbdetail','课程详情',r[0],'plain')+go('dbpick',on?'已选 ✓':'＋ 对比',r[0])+'</div></article>'
+ return '<article class="program dbcard '+(on?'selected':'')+'"><div class="between">'+tag(levelNames[r[3]])+'<small>'+E(r[0])+'</small></div><h3>'+E(r[2])+'</h3><p>'+E(nameOf(i))+'</p><small>'+E(nameFor(r[4]))+' · '+(r[6]?r[6]+' 周':'时长待核')+' · '+E(r[7]||'地点待核')+'</small><div class="between">'+go('dbdetail','课程详情',r[0],'plain')+go('dbpick',on?'已选 ✓':'＋ 对比',r[0])+'</div></article>'
  }).join('')||'<section class="surface nomatch"><h3>本次筛选没有匹配记录</h3><p class="note">请去掉州或学历限制，改用机构全称或课程代码。主修方向可能只在校方课程手册中列出。</p>'+refs(['cricos','studyFind'])+'</section>'
  $('#dbpages').innerHTML=n>per?actions:''
 }
@@ -76,7 +76,7 @@ function detail(ids){
  const data=ids.map(row).filter(Boolean)
  if(!data.length)return
  const single=data.length===1
- const rows=[['课程',r=>E(r[2])],['院校',r=>E(nameOf(r[1]))+'<br>'+E(providers[r[1]][1])],['注册代码',r=>courseURL(r,r[0])],['层级',r=>E(levelNames[r[3]])],['教学地点',r=>E(r[7]||'待核实')],['登记时长',r=>r[6]+' 周'],['登记领域',r=>E([r[4],r[5]].filter(Boolean).map(k=>k+' '+nameFor(k)).join(' / '))],['核实重点',r=>E(guidance(r[4])[0])],['院校入口',r=>homepage(r[1])+' '+go('question','咨询此课程',r[0]+' 申请条件')]]
+ const rows=[['课程',r=>E(r[2])],['院校',r=>E(nameOf(r[1]))+'<br>'+E(providers[r[1]][1])],['注册代码',r=>courseURL(r,r[0])],['层级',r=>E(levelNames[r[3]])],['教学地点',r=>E(r[7]||'待核实')],['登记时长',r=>r[6]?r[6]+' 周':'请查短课实际课时'],['登记领域',r=>E([r[4],r[5]].filter(Boolean).map(k=>k+' '+nameFor(k)).join(' / '))],['核实重点',r=>E(guidance(r[4])[0])],['院校入口',r=>homepage(r[1])+' '+go('question','咨询此课程',r[0]+' 申请条件')]]
  const table='<div class="scroll"><table><tbody>'+rows.map(([k,fn])=>'<tr><th>'+k+'</th>'+data.map(r=>'<td>'+fn(r)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
  dialog(single?'课程登记详情':'逐项比较课程',table+'<p class="note">登记地点按州汇总。注册不代表本轮开放申请、职业认可或录取保证。收费、先修课、语言和开放学期须在课程官网核实。若链接未能定位，请在 CRICOS 搜索完整代码。</p>'+refs([...new Set(['cricos','register',...data.flatMap(r=>guidance(r[4])[1])])])+'<div class="actions">'+go('dbexport','导出核实清单',ids.join(','),'primary')+'</div>',true)
 }
