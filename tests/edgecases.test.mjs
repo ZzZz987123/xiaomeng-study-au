@@ -15,12 +15,18 @@ test('非授权学校和请求必须保留边界',async()=>{
 test('学费数字和身份信息分开',()=>{
  assert.deepEqual(amounts('昆大5581学费2027'),{})
  assert.equal(amounts('年学费5.2万').tuition,52000)
+ assert.equal(estimate('学费一年5万，周租400').total,70800)
  assert.equal(amounts('学费 A$50,000').tuition,50000)
  assert.ok(isPrivate('联系 abc@example.com'))
  assert.ok(!isPrivate('预算 100000 澳元'))
 })
-test('货币和周期不明时不合并',()=>{
- for(const s of ['房租每月500','学费5万美元','年学费30万人民币','周租-50','每学期学费25000','学费60000，周租200，租70周'])assert.equal(estimate(s),null,s)
+test('货币和周期不明时不合并',async()=>{
+ for(const s of ['房租2000','房租一个月2000，学费5万','学费5万，周租500，租104周','周租500，租2.5周','年学费50000 USD','房租每月500','学费5万美元','年学费30万人民币','周租-50','每学期学费25000','学费60000，周租200，租70周'])assert.equal(estimate(s),null,s)
+ assert.match((await ask('年学费5万、房租2000、每月生活费900')).lead,/租金周期/)
+ assert.match((await ask('学费5万，周租500，租104周')).lead,/分年/)
+ assert.equal(amounts('一周房租450，生活费1000一个月').living,1000)
+ assert.equal(estimate('租金每周400，租期46周，每月生活费1000澳币').total,30400)
+ assert.equal(estimate('周租500，租期46周').monthlyRent,23000/12)
 })
 test('预算计算不重复计入预付租金',()=>{
  const {total,parts,cny}=calculate({tuition:65000,weeks:49,rent:370,living:900,other:1500,rate:4.5})

@@ -171,4 +171,3 @@ async function run(){
  fs.writeFileSync('work/browser.json',JSON.stringify({time:new Date().toISOString(),steps,requests,errors},null,2))
 }
 await run()
-

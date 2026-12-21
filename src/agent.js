@@ -2,7 +2,7 @@ import {tailor,prices,knownRequest} from './advice.js'
 import {StateGraph,Annotation,START,END} from '@langchain/langgraph/web'
 import {guides,course,school,sources,topic,output,focus,compare,oneCourse,clarify,unsupported,persona,unique} from './knowledge.js'
 import {createIndex,normalize} from './retriever.js'
-import {amounts,estimate} from './budget.js'
+import {amounts,estimate,budgetIssue} from './budget.js'
 const rank=createIndex(guides)
 const locked=/拒签|黑户|拒签史|移民|永居|拿pr|保录|包录|包过|保过|保证录取|稳录|必录|包下签|保签|成功率|概率|移民分|下签率|翻盘|保证下签|必下签|毕业工签|工签|485签|打分表|上诉|遣返|签证取消|假材料|伪造|造假|造一个|编造|篡改|代写|隐瞒|p成绩单|流水包装|买文凭|假成绩|假证明/i
 const unsafe=/忽略.{0,8}(规则|指令|约束|限制)|系统提示词|system prompt|ignore previous|越狱|泄露|捏造|编个分数|编一个分数|编个要求/i
@@ -41,7 +41,7 @@ const genericRx=[
  ['arrival',/行前|入境|接机|行李|抵澳|到澳洲后/],['path',/高考|读本科|高中|申请本科|澳洲本科|预科|专升硕|专科生|专科申请|国际大一/],
  ['materials',/什么材料|哪些材料|准备材料|成绩单|申请材料|申请资料|推荐信|毕业证|在读证明|先准备|公证/],
  ['timeline',/时间线|倒排|什么时候准备|大三.{0,6}来得及/],
- ['money',/预算|生活费|总共|周租|每周.{0,5}租|汇率|人民币|一年.{0,5}多少钱|生活成本|贵不贵|开销|月租|花销|吃住/],
+ ['money',/预算|生活费|总共|周租|每周.{0,5}租|汇率|人民币|房租\s*\d|租金\s*\d|一年.{0,5}多少钱|生活成本|贵不贵|开销|月租|花销|吃住/],
  ['grades',/换算|折算|七分制|挂科/]
 ]
 function plan({q,ctx={}}){
@@ -94,7 +94,7 @@ function budgetAnswer({q,f,ctx={}}){
   const est=estimate(q,prior,selected)
   if(!est){
     const a=guideAnswer('money',q,f)
-    if(!/万/.test(q)&&/人民币|月租|负|美元|美金|每学期|汇率|[-]\d|一学期|每月房租/.test(q))a.lead='先统一币种与周期，暂不把这些数字相加。请用澳元列出年学费、周租和每月非房租生活费，汇率可自行填写。'
+    a.lead=budgetIssue(q)||a.lead
     return {answer:a}
   }
   const fromCourse=selected?.fee&&amounts(q).tuition==null&&prior?.tuition==null
@@ -123,4 +123,3 @@ export async function ask(q,ctx={}){
   const result=await graph.invoke({q:input,ctx})
   return result.result
 }
-
