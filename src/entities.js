@@ -34,7 +34,7 @@ const followPattern =
   /这个|那个|这几|第[一二三123]个|它|同校|学费|另一个|条件|雅思|英语|年限|多久|认证|要求|材料|学制|怎么样|换成|换到|有哪些|代码|课程|语言|截止|开学|呢|哪个|还有|分数|费用|一共|比较|第一项|校区|对比/
 const compareConnector = /以及|和|与|、|对比|比较|\bvs\.?\b|相比/i
 const scopePattern =
-  /全部课程|全澳|全国院校|全国课程|注册课程|所有学校|所有专业|所有大学|全学科|有哪些专业|八大以外|除了八大|专业目录|cricos查询|大学名单|全澳洲/
+  /全部课程|全澳|全国院校|全国课程|注册课程|所有学校|所有专业|所有大学|全学科|八大以外|除了八大|专业目录|cricos查询|大学名单|全澳洲/
 const studyQuery =
   /专业|学校|院校|课程|申|读|学科|大学|院系|择校|入学|学制|选校|本科|硕士|博士|查|代码|费用|学费|语言|雅思|条件|要求|背景|比较|对比|有哪|推荐|资格|认证|能去|分数|途径|怎么|哪些|什么|项目|几周|多久|多少钱|换成|改成|转专业|方向|college|university|master|bachelor|diploma/i
 
@@ -141,22 +141,31 @@ function compareParts(text) {
 function directoryState(text, f, prev, subject, level, region, codes, all) {
   const keep = prev && !all && !/重新|换个方向|不考虑/.test(text)
   const last = keep ? prev : {}
+  const browseSchool = /有哪些专业|所有专业|全部专业|开设什么|哪些专业/.test(text)
+  const changedSchool = f.locations.length && !f.locations.some((i) => last.ids?.includes(i))
   const follow =
-    prev && !f.matched && (followPattern.test(text) || level || region || f.locations.length)
+    prev &&
+    !f.matched &&
+    (followPattern.test(text) ||
+      /选校|推荐|找学校|看学校|我的背景|如何申请|怎么申|哪些能选|能读什么/.test(text) ||
+      level ||
+      region ||
+      f.locations.length)
   const ids = f.locations.length
     ? f.locations
     : last.ids || (!all ? f.ids.map((id) => corePositions[id]).filter((i) => i >= 0) : [])
   const query = {
     ids,
-    key: subject?.key || last.key || '',
-    label: subject?.label || last.label || '',
+    key: subject?.key || (browseSchool ? '' : last.key) || '',
+    label: subject?.label || (browseSchool ? '' : last.label) || '',
     level: level || last.level || '',
-    region: region || last.region || '',
+    region: region || (changedSchool ? '' : last.region) || '',
     codes: [],
   }
   if (codes.length)
     return { filter: { ids: [], key: '', level: '', region: '', label: '', codes }, needed: true }
-  if (keep && !subject && !level && !region && !f.locations.length) query.codes = last.codes || []
+  if (keep && !browseSchool && !subject && !level && !region && !f.locations.length)
+    query.codes = last.codes || []
   const subjectWanted = subject && (studyQuery.test(text) || text.length < 12 || f.locations.length)
   const outside = !!subjectWanted && !['02', '0201', '08'].includes(subject.key)
   const schoolSearch =
@@ -173,6 +182,7 @@ function directoryState(text, f, prev, subject, level, region, codes, all) {
     all ||
     outside ||
     schoolSearch ||
+    browseSchool ||
     follow ||
     (nonMaster && (ids.length || subject || region)) ||
     (region && (level || /院校|学校|大学|课程|专业|有哪些/.test(text))) ||

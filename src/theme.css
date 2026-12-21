@@ -208,3 +208,25 @@ nav{gap:clamp(12px,2vw,32px);margin-right:0}
 @media(max-width:1020px){.dbtabs{float:none;width:fit-content;margin-bottom:15px}#dbrows{grid-template-columns:repeat(2,minmax(0,1fr))}.nav{font-size:13px}nav{gap:10px}.nav svg{display:none}}
 @media(max-width:720px){#dbrows{grid-template-columns:1fr}.dbtools select{max-width:43%;min-width:0;font-size:12px;padding:0 6px}.dbtools .search{min-width:100%}.subfields select{max-width:100%;width:100%}.dbtools{gap:5px}.dbtools .soft{padding:9px}.nav{font-size:12px;padding:0;flex:1;justify-content:center}.navrow nav{gap:0}.nationalChip svg{display:none}.chip{padding:6px 7px}.bar .line{gap:4px}.dbtabs{gap:0}.fieldlabels button,.dbtabs button{padding:7px 8px;font-size:12px}.dbhead h1{font-size:25px}.dbcard{padding:16px}.dbcard .between{gap:5px}.bar .chip{font-size:12px}#dbfields{padding:9px}}
 @media(max-width:410px){.bar .chip svg{display:none}.bar .chip{font-size:11px;padding:6px}.nav{font-size:11px}}
+
+.profileForm .choices{display:grid;gap:6px;min-width:0}
+.profileForm .choices small{font-size:12px;color:var(--muted,#526b90)}
+.profileForm :is(input,select){width:100%;min-width:0;max-width:100%}
+.profileForm .formgrid{margin:0}
+.profileForm label{min-width:0}
+.profileForm .choices input{height:40px;padding:8px 12px;border:1px solid #dae5fa;background:#f5f9ff;border-radius:11px;display:block;margin-top:6px;outline-offset:1px}
+.profileForm .choices select{margin:0;overflow:hidden;text-overflow:ellipsis}
+.profileForm .choices{position:relative}
+.profileForm .choices small{position:absolute;right:2px;top:0}
+.profileForm{gap:15px}
+.profileForm .formgrid{gap:12px}
+@media(max-height:750px){.profileForm{gap:10px}.profileForm .choices input{height:35px}.profileForm select{height:39px}.profileForm .choices{gap:4px}}
+#modal #toast{position:sticky;display:none;bottom:4px;transform:none;max-width:none;left:auto;margin-top:12px;font-size:14px}
+#modal #toast.show{display:block;transform:none}
+.checkhead{flex-wrap:wrap;gap:10px}
+.checkhead .actions{margin:0;flex-wrap:wrap}
+.budget input[aria-invalid=true]{background:#fff1ee;box-shadow:inset 0 0 0 1.5px #bf4430}
+.budget:has(input[aria-invalid=true]) #result{color:#992e20}
+.record{min-width:0}
+.record button:first-child{min-width:0;overflow-wrap:anywhere;white-space:normal;text-align:left}
+@media(max-width:580px){.checkhead .actions{gap:5px}.checkhead button,.actions button{max-width:100%;white-space:normal}.profileForm .formgrid{grid-template-columns:minmax(0,1fr)}}

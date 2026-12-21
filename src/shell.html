@@ -24,8 +24,8 @@
 </section>
 <section id="conversation" hidden><div class="chatbar"><button data-do="home" class="plain">§ArrowLeft 返回首页</button><div class="line"><button data-do="export" class="plain">§Download 导出</button><button data-do="new" class="soft">§Plus 新对话</button></div></div><div id="messages" role="log" aria-live="polite"></div></section>
 <div id="dock">
-<form id="composer">
-<label class="sr" for="question">咨询小梦</label><textarea id="question" rows="1" maxlength="500" placeholder="想去澳洲留学？试试“悉大护理硕士”或“墨尔本的建筑学本科”"></textarea>
+<form id="composer" autocomplete="off">
+<label class="sr" for="question">咨询小梦</label><textarea id="question" autocomplete="off" spellcheck="false" rows="1" maxlength="500" placeholder="想去澳洲留学？试试“悉大护理硕士”或“墨尔本的建筑学本科”"></textarea>
 <div class="bar"><div class="line"><button type="button" data-do="profile" class="chip">§UserRound <span>填写背景</span></button><button type="button" data-do="picker" class="chip">§Scale 院校对比</button><button type="button" class="chip nationalChip" data-do="directory">§Globe 全澳专业</button></div><div class="line"><small class="hotkey">Enter 发送</small><button type="submit" aria-label="发送" title="发送" id="send">§ArrowUp</button></div></div>
 </form>
 </div>
