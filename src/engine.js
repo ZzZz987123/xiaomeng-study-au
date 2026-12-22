@@ -1,7 +1,7 @@
 import { extractEntities } from './entities.js'
 import { earlyRules, rules, choose } from './rules.js'
 import { normalizeRequest, privateText } from './normalize.js'
-import { nationalAnswer } from './coach.js'
+import { nationalAnswer, compareDirections } from './coach.js'
 import { tailor, prices } from './advice.js'
 import {
   guides,
@@ -64,7 +64,12 @@ function catalogAnswer({ f, q, label }) {
     return a
   }
   if (f.chosen.length > 1) return compare(f.chosen)
-  if (f.chosen.length === 1) return oneCourse(f.chosen[0], q, f.background)
+  if (f.chosen.length === 1) {
+    const a = oneCourse(f.chosen[0], q, f.background)
+    if (!f.exact && f.explicit)
+      a.details.unshift('以下按精研库中的 ' + f.chosen[0].en + ' 举例。同校其他项目请按全名分别核实。')
+    return a
+  }
   if (!f.ids.length && f.track) {
     const suggestions =
       f.track === '计算机'
@@ -161,6 +166,15 @@ const boundaries = {
       records.length ? records.map((c) => c.id) : ['cricos', 'apply']
     )
   },
+  unknownSchool: () =>
+    handoff(
+      '没有把你提到的学校可靠地对应到现有机构代码。为避免张冠李戴，我先不引用其他学校的学费或门槛。',
+      ['register', 'cricos', 'studyFind'],
+      [
+        '请在“全澳院校”切到“找学校”，用当前英文注册名、品牌名或六位机构代码检索。',
+        '旧校名、学院与大学有时对应不同机构。可以核对录取信抬头，再向目标院校确认授课主体和课程代码。',
+      ]
+    ),
   conflict: () =>
     handoff('提供的学校、课程代码或选项暂时无法对应。请核对英文全称和所属学校，再查目标入学年。', [
       'cricos',
@@ -224,6 +238,8 @@ function describe({ id, priority, reason, handler }) {
 }
 function dispatch(x, handler) {
   if (Object.hasOwn(boundaries, handler)) return { kind: 'safe', answer: boundaries[handler](x) }
+  if (handler === 'directions')
+    return { kind: 'directory', answer: compareDirections(x.directions, x.flags) }
   if (handler === 'directory')
     return { kind: handler, answer: nationalAnswer(x.q, x.directory, x.flags) }
   if (handler === 'budget') return { kind: handler, ...budgetAnswer(x) }

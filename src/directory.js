@@ -200,7 +200,16 @@ function search() {
 function draw() {
   clearTimeout(pending)
   const scoped = (filter.ids || []).map(nameOf).join('、')
-  const lab = [scoped, filter.label, filter.codes?.join('、')].filter(Boolean).join(' · ')
+  const lab = [
+    scoped,
+    filter.label,
+    filter.text,
+    filter.excludeCore ? '八校以外' : '',
+    filter.tafe ? '机构名称含 TAFE' : '',
+    filter.codes?.join('、'),
+  ]
+    .filter(Boolean)
+    .join(' · ')
   $('#tools').innerHTML =
     '<div class="toolhead dbhead"><div class="dbtabs">' +
     go('dbmode', '查课程', 'course', mode === 'course' ? 'primary' : 'plain') +

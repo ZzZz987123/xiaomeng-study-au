@@ -24,9 +24,9 @@ const unsupportedDomain =
   /英国大学|美国大学|东京大学|新加坡国立大学|加拿大|英国留学|美国留学|日本留学|新西兰留学|新加坡留学|短期旅游|天气|彩票|股票|比特币|旅游签证|租车押金|婚礼|员工办工牌|岗位申请|员工医疗保险|游戏.{0,6}系统|工资怎么维权|电脑.{0,8}学费分期|项目申请书|赛车游戏|职业足球队|英语.{0,4}断句|excel|在职培训|商标注册|行李超重|蛋糕配方|用英语说/
 const scholarship = /奖学金|scholarship|免学费|学费减免|学费打折|学费折扣|自动评审/
 const timeSensitive =
-  /(今日|实时|最新|现在的).{0,5}汇率|汇率.{0,3}(多少|实时)|剩余名额|还有名额|实时排名|今年排名|今日房源|最新排名|空房源|实时房价|现在哪些还有位置/
+  /(今日|实时|最新|现在的).{0,5}汇率|汇率.{0,3}(多少|实时)|剩余名额|还有名额|有名额吗|还有空位|招满了吗|满位了吗|还在招生吗|最新录取分|实时排名|今年排名|今日房源|最新排名|空房源|实时房价|现在哪些还有位置/
 const material =
-  /需要材料|材料吗|准备什么文件|申请材料|哪些材料|什么材料|需要.{0,5}文件|文件清单|网申.{0,6}文件|证明文件|申请资料|递交.{0,10}文件|成绩单|推荐信|毕业证|在读证明|准备材料|先准备|公证|翻译件/
+  /准备.{0,6}材料|申请.{0,5}材料|需要材料|材料吗|准备什么文件|申请材料|哪些材料|什么材料|需要.{0,5}文件|文件清单|网申.{0,6}文件|证明文件|申请资料|递交.{0,10}文件|成绩单|推荐信|毕业证|在读证明|准备材料|先准备|公证|翻译件/
 const incidentalHousing =
   /学杂住宿|(?:住宿|房租).{0,8}(?:吃饭|吃住|生活费|交通|学费|估算|合计)|(?:学费|预算|吃饭|交通).{0,8}(?:住宿|房租)/
 const rent =
@@ -97,7 +97,26 @@ export const rules = [
     [],
     (x) =>
       x.explicitYear &&
-      (x.wantsDetail || x.pairCourses.length || x.f.exact || x.active || x.flags.askCompare)
+      (x.wantsDetail ||
+        x.pairCourses.length ||
+        x.f.explicit ||
+        x.level ||
+        x.active ||
+        x.flags.askCompare ||
+        x.flags.askPathway)
+  ),
+  rule(
+    2,
+    'scope.institution',
+    '未能核实指定机构的登记名称',
+    'unknownSchool',
+    [],
+    (x) =>
+      x.f.unknownSchool &&
+      !x.pairCourses.length &&
+      !x.directions.length &&
+      (x.subject || x.flags.askEntry || x.flags.askFee || x.flags.askEnglish) &&
+      !x.flags.askPathway
   ),
   rule(
     2,
@@ -105,7 +124,10 @@ export const rules = [
     '提供的校名、代码或选项无法相互核对',
     'conflict',
     [],
-    (x) => !x.pairCourses.length && (x.f.conflict || x.unknownCode || x.unresolvedChoice)
+    (x) =>
+      !x.pairCourses.length &&
+      !x.directions.length &&
+      (x.f.conflict || x.unknownCode || x.unresolvedChoice)
   ),
   rule(
     2,
@@ -114,6 +136,14 @@ export const rules = [
     'compare',
     [],
     (x) => x.pairCourses.length > 1
+  ),
+  rule(
+    2,
+    'directory.compare',
+    '分别检索不同学科，逐项核对注册信息',
+    'directions',
+    [],
+    (x) => x.directions.length > 1
   ),
   rule(
     3,
@@ -132,7 +162,7 @@ export const rules = [
   policy(
     'languagePath',
     '核对英语衔接与后补成绩的要求',
-    /语言衔接|配语言|英语不够|雅思不够|后补雅思|后补语言|没考雅思|没有雅思|雅思没出|差.{0,4}分.*衔接|可以先申请再补雅思|无语言申请|语言班.*(?:怎么|可以|能否|先上)|^语言班$/
+    /语言衔接|先学语言|先读语言|配语言|英语不够|雅思不够|雅思差一点|后补雅思|后补语言|没考雅思|没有雅思|雅思没出|差.{0,4}分.*衔接|可以先申请再补雅思|无语言申请|语言班.*(?:怎么|可以|能否|先上)|^语言班$/
   ),
   policy(
     'credit',
@@ -142,7 +172,7 @@ export const rules = [
   policy(
     'work',
     '区分工作时长与签证一般问题',
-    /半工半读|打工|兼职|工作时长|工作.{0,10}小时|排几小时班|学签.*工作|工作多少小时|有薪工作/
+    /半工半读|打工|兼职|工作时长|工作多久|每周.*工作|能工作几|工作.{0,10}小时|排几小时班|学签.*工作|工作多少小时|有薪工作/
   ),
   policy('arrival', '核对出行前准备', /行前|入境|接机|行李|抵澳|到澳洲后|下飞机|抵达机场/),
   policy(
@@ -232,7 +262,7 @@ export const rules = [
   policy(
     'choose',
     '按专业与背景初筛学校',
-    /排名|榜单|qs前|澳洲g8|八大有哪些|八大具体|大学怎么挑|报哪所大学|学校怎么挑|学校排名/
+    /排名|榜单|有哪些好大学|大学推荐|qs前|澳洲g8|八大有哪些|八大具体|大学怎么挑|报哪所大学|学校怎么挑|学校排名/
   ),
   policy(
     'start',

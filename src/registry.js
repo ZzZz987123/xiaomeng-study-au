@@ -308,9 +308,23 @@ function intersect(a, b) {
   }
   return r
 }
-function indexed({ ids = [], level = '', region = '', key = '' }) {
+const coreSet = new Set(Object.values(coreIds))
+let outsideCore, tafeOnly
+function indexed({ ids = [], level = '', region = '', key = '', excludeCore = false, tafe = false }) {
   const lists = []
   if (ids.length) lists.push(byProvider(ids))
+  if (excludeCore)
+    lists.push(
+      (outsideCore ??= byProvider(providerCodes.flatMap((code, i) => (coreSet.has(code) ? [] : [i]))))
+    )
+  if (tafe)
+    lists.push(
+      (tafeOnly ??= byProvider(
+        getProviders().flatMap((p, i) =>
+          /tafe|technical and further education/i.test(p[1] + ' ' + p[2]) ? [i] : []
+        )
+      ))
+    )
   if (level) lists.push((levels ??= indexLevels()).get(level) || noHits)
   if (region) lists.push((regions ??= indexRegions()).get(region) || noHits)
   if (key) lists.push(byField(key))

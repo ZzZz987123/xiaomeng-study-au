@@ -1,3 +1,4 @@
+import { checks } from './field-checks.js'
 import { providerCodes, findRows, samples, nameOf, fmt, meta } from './registry.js'
 import { output, unique, topic } from './knowledge.js'
 const tips = {
@@ -70,6 +71,9 @@ const specialties = [
 ]
 export function guidance(key = '') {
   const spec = specialties.find(([prefix]) => key.startsWith(prefix))
+  const specific = checks[key.slice(0, 4)]
+  if (specific && (!spec || spec[0].length <= 4))
+    return [specific, spec?.[2] || (key.startsWith('03') ? ['ea'] : [])]
   return spec
     ? [spec[1], spec[2]]
     : [
@@ -81,18 +85,36 @@ export function guidance(key = '') {
 export function nationalAnswer(q, { filter }, flags) {
   const rows = findRows(filter)
   const picks = samples(rows, filter)
-  const selectedIds = filter.ids.map((i) => providerCodes[i])
+  const selectedIds = unique([
+    ...filter.ids.map((i) => providerCodes[i]),
+    ...(filter.codes?.length ? picks.map((r) => providerCodes[r[1]]) : []),
+  ])
   const noCourse = filter.ids.filter((i) => !rows.some((r) => r[1] === i))
   const selected = picks.map((r) => r[0])
   const k = filter.key || picks[0]?.[4] || ''
-  const [tip, credit] = guidance(k)
-  const refs = ['cricos', 'register', 'studyFind', ...credit]
+  const [tip, credit] = guidance(
+    k.startsWith('*') && picks.length && !specialties.some(([key]) => k.startsWith(key))
+      ? picks[0][4]
+      : k
+  )
+  const refs = ['cricos', 'register', 'studyFind', 'asced', ...credit]
   const askPrice = flags.askFee
   const askGate =
     flags.askEnglish ||
     flags.askDeadline ||
-    /录取|均分|成绩|分数|条件|要求|门槛|几月|开学|能申|学分/.test(q)
-  const scope = [filter.ids.map(nameOf).join('、'), filter.label, filter.level, filter.region]
+    /录取|均分|成绩|分数|条件|要求|门槛|几月|开学|能申|学分|认证|注册吗|能不能跨|能跨|可否跨|可以跨|可以转|作品集|认可吗|能读吗/.test(
+      q
+    )
+  const names = unique(filter.ids.map(nameOf))
+  const scope = [
+    names.join('、'),
+    filter.text ? '' : filter.label,
+    filter.text,
+    filter.level,
+    filter.region,
+    filter.excludeCore ? '八校以外' : '',
+    filter.tafe ? 'TAFE 名称筛选' : '',
+  ]
     .filter(Boolean)
     .join(' · ')
   const title =
@@ -107,6 +129,18 @@ export function nationalAnswer(q, { filter }, flags) {
       ' 个机构代码。' +
       (rows.length > picks.length ? '下面是部分例子，不代表排名或录取建议。' : '')
     : '没有找到完全匹配的课程登记。这不能证明学校没有这个专业，方向也可能设在其他学位里。'
+  if (filter.city)
+    lines.push(
+      '名录按州或领地汇总。这里用 ' +
+        filter.region +
+        ' 初筛，未限定在' +
+        filter.city +
+        '市内。请继续核对实际授课校区和通勤距离。'
+    )
+  if (filter.tafe)
+    lines.push(
+      '按登记机构名或品牌名中包含 TAFE、Technical and Further Education 初筛。其他职业教育机构可取消该限制后再查。'
+    )
   if (!rows.length)
     lines.push(
       '去掉学历或州的限制，再用英文课程名检索。若是主修方向，请到学校手册核对 major 或 specialisation。'
@@ -114,7 +148,22 @@ export function nationalAnswer(q, { filter }, flags) {
   if (noCourse.length)
     lines.push('当前条件下未匹配到 ' + noCourse.map(nameOf).join('、') + '。不会用其他学校的条件补齐。')
   for (const r of picks) lines.push(nameOf(r[1]) + ' · ' + r[2] + '\n' + fmt(r))
-  if ((filter.key || filter.codes.length) && rows.length) lines.push(tip)
+  if (names.length < filter.ids.length)
+    lines.push('同名机构对应多个注册代码，请按校区逐项核实。涉及 ' + selectedIds.join('、') + '。')
+  if ((filter.key || filter.codes.length || filter.text) && rows.length)
+    lines.push('选课建议 ｜ ' + tip)
+  if (rows.length && filter.level === '硕士' && rows.every((r) => r[3] === 11)) {
+    lines.push(
+      '当前匹配到的都是研究型硕士。先确认你需要的是研究训练还是授课型课程，前者还要核对导师与研究计划。'
+    )
+    refs.push(...topic('research').refs)
+  }
+  if (/怎么申|如何申|申请流程|申请步骤|想申请|怎么报名/.test(q)) {
+    lines.push(
+      '申请顺序 ｜ 在院校官网按英文名与课程代码定位，切到国际生及目标学期。先比对先修课程和英语要求，再按清单准备成绩证明、翻译件与补充材料，最后确认递交入口和截止日。'
+    )
+    refs.push('apply')
+  }
   if (/预算|人民币|万澳元/.test(q))
     lines.push(
       '你的预算需要和专业一起核算。请说明币种、每年还是全程、是否包含生活费，在“预算计算”中用目标学校的年学费和个人租金试算。'
@@ -124,6 +173,12 @@ export function nationalAnswer(q, { filter }, flags) {
     lead = askGate
       ? '这项具体要求没有完整收录，其他项目的分数不能直接套用。请按下列课程代码向院校核实。'
       : '这些课程所问年份的逐项学费尚未入库。我可以给出注册信息，不能把登记费用当作当年学费。'
+    if (flags.askEnglish)
+      lines.push(
+        '查课程页的 English language requirements，逐项确认认可考试、总分、单项和有效期。职业注册可能另有要求。'
+      )
+    if (flags.askDeadline)
+      lines.push('查目标入学季的国际学生申请截止日、补件期限和名额状态，三项需要分别确认。')
     if (askPrice)
       lines.push(
         '请用课程代码确认国际生学费是按学分、按学年还是全程计价，并核对必缴附加费。确认年学费后，我可以按周租和生活费算预算。'
@@ -162,4 +217,73 @@ export function nationalAnswer(q, { filter }, flags) {
     directory: { ...filter, shown: selected },
     matches: rows.length,
   }
+}
+
+// Use a separate query per direction. Mixing schools and subjects in a
+// Cartesian product can fabricate options the applicant never requested.
+export function compareDirections(groups, flags) {
+  const refs = ['cricos', 'register', 'asced', 'studyFind'],
+    lines = [],
+    shown = [],
+    labels = []
+  let incomplete = false
+  for (const target of groups) {
+    const rows = findRows(target)
+    const best = samples(rows, target, 1)[0]
+    const [tip, credit] = guidance(target.key)
+    refs.push(...credit)
+    const label = [target.ids.map(nameOf).join('、'), target.label, target.level, target.region]
+      .filter(Boolean)
+      .join(' · ')
+    labels.push(target.label)
+    if (best) {
+      shown.push(best[0])
+      lines.push(
+        label +
+          ' ｜ 匹配 ' +
+          rows.length +
+          ' 条，举例\n' +
+          nameOf(best[1]) +
+          ' · ' +
+          best[2] +
+          '\n' +
+          fmt(best) +
+          '\n' +
+          tip
+      )
+    } else {
+      incomplete = true
+      lines.push(
+        label + ' ｜ 没有匹配的登记。请核对课程英文全名、校区和层级，或单独检索该方向。\n' + tip
+      )
+    }
+  }
+  const need = incomplete || flags.askFee || flags.askEnglish || flags.askEntry
+  lines.push(
+    '先核对与你本科经历相符的入学路径，再看课程结构、实践要求与总费用。这里展示的是登记样例，不是录取、认证或排名。'
+  )
+  if (need)
+    lines.push('申请要求、逐年学费和开学季须按每个项目分别向院校确认，不能套用其他方向的分数或报价。')
+  const lead =
+    '按方向分别查找，在每组中最多展示一个例子。' +
+    (incomplete ? '有未匹配的方向，请先核对校名和专业。' : '还要看你已有的课程和未来想从事的工作。')
+  const a = output(
+    labels.join('与') + '怎么选',
+    lead,
+    lines,
+    unique(refs),
+    need ? 'handoff' : 'directory',
+    groups.map((d) => [d.ids.map(nameOf).join('、'), d.label, d.level, '有哪些课程？'].join(''))
+  )
+  if (shown.length)
+    a.directory = {
+      ids: [],
+      key: '',
+      level: '',
+      region: '',
+      label: '本次对比示例',
+      codes: shown,
+      shown,
+    }
+  return { ...a, matches: shown.length }
 }
