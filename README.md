@@ -15,16 +15,21 @@
 5. 如需验证本机 LangGraph 平台，运行 `node tests/platform.mjs`。测试仅临时监听本机 127.0.0.1 的 42391 端口，读取注册信息，调用三次后停止。结果记录在 `work/platform.json`。
 6. 如需重新生成浏览器截图，先确保设备装有 Chrome。在工程中运行 `npm install --no-save --package-lock=false playwright`，或将环境变量 PW_PATH 指向已有的 Playwright 模块。运行 `node tests/browser.mjs`。默认读取构建结果，截图保存在 `work/evidence`。
 
-## 工作流与内容
+7. 运行 `node tests/diagnostics.mjs` 做 1,163 条回归。脚本会在失败、遗漏用例或已通过的用例退步时退出并报错。运行 `node tests/quality.mjs` 分别用全部课程、机构和 ASCED 代码生成查询，验证落到的记录。
+8. 在已配置 Playwright 的环境中依次运行 `node tests/national-browser.mjs`、`node tests/backup-browser.mjs`、`node tests/model-browser.mjs`，检查懒加载、组合筛选、备份恢复、WebGL 降级和隐私。
+9. 运行 `node tests/benchmark.mjs latest`，原始计时记录见 `work/v3/latest-benchmark.json`。每项冷启动用 5 个独立进程，计时不含 Node 启动和模块导入。热运行先预热，再按五项交替采样，各 150 次。浏览器绘制耗时不在这些数字中。
 
-- `langgraph.json` 注册图 xiaomeng，入口是 `src/agent.js` 中的 graph。调用输入包含 q 和 ctx，第一次传入空背景对象，追问时传回上一次 result.ctx。
-- `src/persona.json` 配置角色、开场白、引导问题和边界。运行时由规则、检索和计算完成咨询。它不会自动代交申请或把信息发给第三方。
-- `src/catalog.json` 存放分项目记录。更新时逐项核对年份、专业名称、学制、适用人群和国际生学费。课程条目中的 refs 在 `src/sources.json` 中对应原文网址。
-- `src/guides.json` 是问法和有出处的指南。`src/retriever.js` 完成字符级 TF-IDF 检索，`src/knowledge.js` 核对校名和项目，`src/advice.js` 整理回答，`src/budget.js` 计算开支。
-- `src/koala.js` 使用 Three.js 绘制考拉，`src/koala.png` 用于设备不支持 WebGL 的情况。交付网页在 licenses 模板中保留依赖许可信息。
+## 问答与平台
 
-## 如何解读结果
+`src/app.js` 直接调用同步问答内核。问题经 `normalize.js`、`entities.js` 和 `rules.js` 完成标准化、提取和有序判断，`engine.js` 调用项目、指南、名录或预算工具，校验引用后返回回答、ctx 和 trace。每条规则在“回答依据”里有编号和说明。输入开场白和引导示例的配置见 `src/persona.json`，22 类指南和字符级 TF-IDF 检索分别在 `guides.json` 与 `retriever.js`。
 
-用例表在 `tests/cases.json`。检查通过只表示回答包含指定内容、能对应预期来源，并不保证未来政策、所有专业和临时价格均适用。课程未覆盖、材料不足、法律或签证个案需要人工确认。更新资料后请同时复核说明、问答与引用，再重新构建。
+`langgraph.json` 注册的 xiaomeng 通过 `src/agent.js` 的 consult 节点调用同一内核。首次输入 `{"q":"昆大 5581 学费","ctx":{}}`。追问时传回上一次的 result.ctx。网页不需要启动该服务，构建会拒绝把 @langchain、langsmith 或 zod 放入网页。Three.js 在浏览器空闲时挂载。WebGL 不可用时保留本地 WebP 海报。
 
-课程材料另附失败样例和修订记录，实际答辩时建议先演示昆大 5581 与 5522 的区别，再展示费用计算和转介。
+## 数据更新与边界
+
+- 2026-12-01 的 CRICOS 快照包括 1,543 个机构代码，其中 1,539 个对应本次保留的课程。数据来自澳大利亚教育部，许可 CC BY 2.5 Australia。原始字段经筛选和重组。ASCED 学科分类来自澳大利亚统计局，中文名称和核对提示为辅助说明。完整链接见 `src/sources.json`。
+- 24,917 条登记按代码、校名、学科、学历和州检索。登记不保证现时招生、职业认证或录取。单独核对的 17 个硕士项目在 `catalog.json`。只按相应项目和年度引用费用。其他项目与签证个案请查校方、主管部门或合资格专业人士。
+- `src/registry-data.js` 随源码附带，普通复现不需要原始 CSV。需要重做同版数据时，核对 `registry-meta.json` 的摘要，将 inst.csv、courses.csv、cloc.csv 放在同一目录，运行 `python import-registry.py 数据目录`。它调用 `scripts/pack-registry.mjs` 生成列式数据。更换快照时须重新核对版本、别名、过滤标准、摘要和独立参考结果。
+- 单文件网页体积上限 1 MiB。网页内嵌一份名录，通过 `registry-table.js` 首次读取并缓存。应用与名录共用解压器，禁止自动联网。访问原文由用户点击链接触发。
+- 默认不保存对话和清单。可从“会话记录”和“申请清单”分别导出、恢复 JSON。会话只备份问题和已选背景，导入前做格式与隐私检查，再重新生成回答。文件未加密，请勿共享。单文件上限 2 MiB、100 段会话、每段 200 轮、总计 500 轮，每条问题不超过 500 字符。清单只有 14 个有效步骤标识。
+
