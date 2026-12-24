@@ -310,10 +310,40 @@ export function restoreChecklist(items) {
   for (const k of items) done.add(k)
   checklist()
 }
+const stepsFor = (i) => [...document.querySelectorAll('#stage-' + i + ' .todo input')]
 function progress() {
   const n = stepKeys.length
   $('#total').textContent = done.size + ' / ' + n + ' 项已完成'
-  $('#progress').style.width = (100 * done.size) / n + '%'
+  const progress = $('#progress')
+  progress.style.width = (done.size / n) * 100 + '%'
+  const only = $('#remaining').getAttribute('aria-pressed') === 'true'
+  let next
+  steps.forEach(([, items], i) => {
+    const group = $('#stage-' + i),
+      boxes = stepsFor(i)
+    const count = boxes.filter((b) => b.checked).length
+    const complete = items.length === count
+    group.classList.toggle('finished', complete)
+    group.querySelector('h3 small').textContent = complete ? '已完成' : count + ' / ' + items.length
+    group.hidden = only && complete
+    boxes.forEach((b) => {
+      b.parentElement.hidden = only && b.checked
+      if (!next && !b.checked) next = b
+    })
+  })
+  $('#nextTask').textContent = next
+    ? '下一项　' + next.parentElement.textContent.trim()
+    : '清单已完成，记得导出备份'
+  $('#nextTask').disabled = !next
+  $('#nextTask').onclick = () => {
+    next?.focus({ preventScroll: true })
+    next?.scrollIntoView({
+      block: 'center',
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    })
+  }
+  $('#remaining').textContent = only ? '显示全部' : '只看待办'
+  return next
 }
 export function checklist() {
   $('#tools').innerHTML =
@@ -322,15 +352,20 @@ export function checklist() {
     btn('saveCheck', '导出清单', 'Download', 'plain') +
     btn('checkJSON', '导出 JSON 备份', 'Download') +
     btn('checkRestore', '从 JSON 恢复', 'RotateCcw') +
-    '</div></div><div class="meter"><i id="progress"></i></div><div class="checkgrid">' +
+    '</div></div><div class="meter"><i id="progress">' +
+    icon('Plane', 19) +
+    '</i></div>' +
+    '<div class="checknav"><button id="nextTask"></button><button class="soft" id="remaining" aria-pressed="false">只看待办</button></div><div class="checkgrid">' +
     steps
       .map(
         ([t, items, links], i) =>
-          '<section class="surface"><h3><span class="tag">0' +
+          '<section id="stage-' +
+          i +
+          '" class="surface"><h3><span class="tag">0' +
           (i + 1) +
           '</span>' +
           t +
-          '</h3>' +
+          '<small></small></h3>' +
           items
             .map(
               (label, j) =>
@@ -349,12 +384,18 @@ export function checklist() {
       )
       .join('') +
     '</div><p class="note">进度只保存在当前页面。文本清单可供打印，JSON 备份可在相同版本的小梦里恢复。刷新或关闭前请自行导出。</p>'
+  $('#remaining').onclick = (e) => {
+    const button = e.currentTarget
+    button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'))
+    progress()
+  }
   progress()
   for (const el of document.querySelectorAll('.todo input'))
     el.onchange = () => {
       if (el.checked) done.add(el.value)
       else done.delete(el.value)
-      progress()
+      const next = progress()
+      if (el.parentElement.hidden) (next || $('#remaining')).focus()
     }
 }
 export const saveCheck = () =>

@@ -32,7 +32,8 @@ const ext = (url, label) =>
   '" target="_blank" rel="noopener noreferrer">' +
   E(label) +
   ' ↗</a>'
-const homepage = (i) => (getProviders()[i][3] ? ext('https://' + getProviders()[i][3], '机构网站') : '')
+const homepage = (i) =>
+  getProviders()[i][3] ? ext('https://' + getProviders()[i][3], '机构网站') : ''
 export const courseURL = (r, label = '查注册原文') => ext(courseLink(r[0]), label)
 let picked = new Set(),
   mode = 'course',
@@ -53,7 +54,9 @@ function selects() {
     '<div class="dbtools"><label class="search"><input type="search" id="dbsearch" maxlength="160" autocomplete="off" value="' +
     E(query) +
     '" placeholder="' +
-    (mode === 'course' ? '试试 迪肯 护理 本科 VIC 或课程代码' : '输入机构中文名、英文名或注册代码') +
+    (mode === 'course'
+      ? '试试 迪肯 护理 本科 VIC 或课程代码'
+      : '输入机构中文名、英文名或注册代码') +
     '" aria-label="检索学校或专业"></label><select id="dblevel" aria-label="学历">' +
     option('', '全部学历') +
     level +
@@ -96,6 +99,27 @@ function fieldList() {
       : '')
   )
 }
+function comparisonTray() {
+  const tray = $('#picks')
+  tray.hidden = !picked.size
+  tray.innerHTML = [...picked]
+    .map((id) => {
+      const r = row(id)
+      const text = E(nameOf(r[1]) + ' · ' + r[2])
+      return (
+        '<div><span title="' +
+        text +
+        '">' +
+        text +
+        '</span><button data-do="dbremove" data-v="' +
+        E(id) +
+        '" aria-label="从对比中移除 ' +
+        text +
+        '">×</button></div>'
+      )
+    })
+    .join('')
+}
 function renderPage() {
   const n = all.length,
     pages = Math.max(1, Math.ceil(n / per))
@@ -110,6 +134,7 @@ function renderPage() {
     '</span>' +
     go('dbnext', '下一页', '', 'plain') +
     '</div>'
+  comparisonTray()
   const bar = $('#dbbar')
   bar.innerHTML =
     '<span>匹配 <b>' +
@@ -219,9 +244,13 @@ function draw() {
     selects() +
     (mode === 'course' ? '<div id="dbfields">' + fieldList() + '</div>' : '') +
     (lab
-      ? '<p class="note">所选范围　' + E(lab) + '　' + go('dbreset', '查看全部', '', 'plain') + '</p>'
+      ? '<p class="note">所选范围　' +
+        E(lab) +
+        '　' +
+        go('dbreset', '查看全部', '', 'plain') +
+        '</p>'
       : '') +
-    '<div id="dbbar" class="between" aria-live="polite"></div><div id="dbrows"></div><div id="dbpages"></div><p class="note">澳大利亚政府 CRICOS 2026-12-01 快照，排除过期课程。机构代码不等于独立大学数，包含中小学、职业教育和语言机构等。课程可通过登记分类或相关标题命中，按登记顺序展示。具体招生以院校回复为准。</p>' +
+    '<div id="picks" aria-label="已选课程" role="group" hidden></div><div id="dbbar" class="between" aria-live="polite"></div><div id="dbrows"></div><div id="dbpages"></div><p class="note">澳大利亚政府 CRICOS 2026-12-01 快照，排除过期课程。机构代码不等于独立大学数，包含中小学、职业教育和语言机构等。课程可通过登记分类或相关标题命中，按登记顺序展示。具体招生以院校回复为准。</p>' +
     refs(['register', 'cricos', 'asced', 'studyFind']) +
     '<p class="note">课程与机构数据经筛选整理，源自澳大利亚教育部（CC BY 2.5 AU）。学科分类源自澳大利亚统计局 ASCED 2001，中文译名仅辅助查找。</p>'
   const input = $('#dbsearch')
@@ -315,7 +344,9 @@ function exportList(v) {
   const lines = v
     .split(',')
     .map((k) => row(k))
-    .map((r) => [getProviders()[r[1]][1], r[2], fmt(r), courseLink(r[0]), guidance(r[4])[0]].join('\n'))
+    .map((r) =>
+      [getProviders()[r[1]][1], r[2], fmt(r), courseLink(r[0]), guidance(r[4])[0]].join('\n')
+    )
   download(
     '小梦 · CRICOS 2026-12-01 登记信息\n\n' +
       lines.join('\n\n') +
@@ -358,6 +389,12 @@ export const nationalTools = {
     else if (picked.size < 3) picked.add(id)
     else notice('可同时选 3 项，请先取消一项。')
     renderPage()
+  },
+  dbremove: (id) => {
+    picked.delete(id)
+    renderPage()
+    const next = $('#picks button') || $('#dbsearch')
+    next.focus({ preventScroll: true })
   },
   dbclear: () => {
     picked.clear()

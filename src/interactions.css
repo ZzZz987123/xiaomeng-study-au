@@ -161,3 +161,27 @@
 @media(max-width:680px){.hero{height:clamp(191px,37vw,239px);padding:0 0 0 1%}.hero .intro{width:52%;max-width:52%}.intro h1{font-size:clamp(22px,6.1vw,36px)}.hero .intro p{font-size:13px;line-height:1.6;margin-top:11px}.hero .star:first-child{right:2%;top:21%;width:14px}.hero .star:nth-child(3){top:5%;width:10px}.trip{width:57%;right:-3.5%}.flight{top:10%}.hero .atlas-start{margin-top:11px}}
 @media(max-width:415px){.hero{height:183px}.intro h1{font-size:6vw;letter-spacing:-1px}.hero .intro p{font-size:12px}.trip{right:-4.1%;width:58%}.hero .star:first-child{right:12%;top:19%}.hero .atlas-start{margin-top:10px;font-size:11px;gap:4px}.hero .intro{margin-top:0}}
 @media(max-width:360px){.hero{height:170px}.intro h1{font-size:21px}.hero .intro p{font-size:11px}.trip{width:56%}}
+/* Selections stay visible across pages and searches. */
+#picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,274px),1fr));gap:8px;margin-top:14px}
+#picks>div{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;font-size:13px;background:#e5efff;border:1px solid #d0e2ff;color:#235299;border-radius:11px}
+#picks span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+#picks button{font-size:18px;background:#fff9;border-radius:8px;width:27px;height:27px;display:grid;place-content:center}
+#picks button:hover{background:white;color:#bd4343}
+.meter{height:6px;overflow:visible;margin:20px 14px 17px}
+#progress{position:relative;border-radius:4px;background:linear-gradient(90deg,#5cd4cd,#3469ed)}
+#progress svg{position:absolute;right:-14px;top:50%;transform:translateY(-50%) rotate(45deg);color:#285ff0;background:#f0f6ff;border-radius:50%;width:28px;height:28px;padding:3px;box-shadow:0 2px 12px #235cca24}
+.checknav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px}
+#nextTask{font-size:14px;color:#2459bd;text-align:left}
+#nextTask:hover:not(:disabled){text-decoration:underline;text-underline-offset:4px}
+#nextTask:disabled{opacity:1;font-weight:600;color:#007f77}
+#remaining{font-size:13px}
+#remaining[aria-pressed=true]{background:#2a63ed;color:white}
+.checkgrid h3{display:flex;align-items:center}
+.checkgrid h3 small{font-size:13px;margin-left:auto;color:#577193;font-weight:500}
+.checkgrid .finished{border-color:#9cdbcc;background:linear-gradient(125deg,#f6fffc,#fff 76%)}
+.finished h3 small{color:#08775c}
+.todo{border-radius:10px;padding:6px 3px;margin:5px -3px}
+.todo:hover{background:#f3f7ff}.todo:focus-within{box-shadow:0 0 0 2px #4a7cf1}
+.todo input{flex:none}.todo input:focus-visible{outline:none}
+@media(max-width:680px){.checkgrid h3{font-size:16px}.checknav{align-items:flex-start}#nextTask{font-size:13px}.checkgrid .todo{font-size:14px}}
+
