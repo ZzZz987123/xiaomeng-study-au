@@ -1,3 +1,4 @@
+import { mountCosts } from './cost-chart.js'
 import { steps, stepKeys } from './checklist.js'
 import { profileKeys, backgrounds, profileInstitutionValue } from './profile.js'
 import {
@@ -17,7 +18,13 @@ const opts = (data, val) =>
   data
     .map(
       ([v, t]) =>
-        '<option value="' + esc(v) + '" ' + (val === v ? 'selected' : '') + '>' + esc(t) + '</option>'
+        '<option value="' +
+        esc(v) +
+        '" ' +
+        (val === v ? 'selected' : '') +
+        '>' +
+        esc(t) +
+        '</option>'
     )
     .join('')
 const head = (a, b) => '<div class="toolhead"><h1>' + a + '</h1><p>' + b + '</p></div>'
@@ -158,16 +165,31 @@ const fields = [
 ]
 let values = { ...defaults },
   feeId = ''
+let origins = {}
 export function money(input, selectedCourse) {
   if (input) {
     values = { ...defaults, ...input }
-    feeId = selectedCourse?.fee && selectedCourse.fee === values.tuition ? selectedCourse.id : ''
+    origins = Object.fromEntries(
+      fields.map(([k]) => [k, Object.hasOwn(input, k) ? '对话试算' : '示例'])
+    )
+    feeId = ''
+    if (
+      selectedCourse?.fee &&
+      (!Object.hasOwn(input, 'tuition') || selectedCourse.fee === values.tuition)
+    ) {
+      feeId = selectedCourse.id
+      values.tuition = selectedCourse.fee
+      origins.tuition = '院校参考'
+    }
   }
   $('#tools').innerHTML =
     head('留学预算', '把不同周期的费用换算成一年的支出。未提供的项目采用可修改的示例值。') +
-    '<div class="budget"><section class="surface"><label>参考项目<select id="schoolFee">' +
+    '<div class="budget"><section class="surface budget-form"><label>参考项目<select id="schoolFee">' +
     opts(
-      [['', '自定义年学费'], ...courses.filter((c) => c.fee).map((c) => [c.id, title(c) + ' · 2027'])],
+      [
+        ['', '自定义年学费'],
+        ...courses.filter((c) => c.fee).map((c) => [c.id, title(c) + ' · 2027']),
+      ],
       feeId
     ) +
     '</select></label><div class="formgrid">' +
@@ -176,7 +198,11 @@ export function money(input, selectedCourse) {
         ([k, t, u]) =>
           '<label>' +
           t +
-          '<span class="field"><input name="' +
+          '<small class="origin" data-origin="' +
+          k +
+          '">' +
+          (origins[k] || '示例') +
+          '</small><span class="field"><input name="' +
           k +
           '" type="number" min="' +
           (k === 'weeks' ? 1 : k === 'rate' ? 0.01 : 0) +
@@ -194,24 +220,36 @@ export function money(input, selectedCourse) {
     '</div><div class="actions">' +
     btn('resetMoney', '恢复示例', 'RotateCcw', 'plain') +
     btn('saveMoney', '导出预算', 'Download') +
-    '</div></section><section class="surface cost" id="result" aria-live="polite"></section></div>' +
+    '</div></section><section class="surface cost" id="result"><p class="invalid-cost" role="status" hidden></p>' +
+    '<div class="cost-data"><div class="cost-summary" aria-live="polite"></div>' +
+    '<div class="chart-area"><div id="ring" aria-hidden="true"><div class="flat-ring"></div><div class="ring-text"><b></b><span></span></div></div></div>' +
+    '<div class="chart-legend" role="group" aria-label="按费用类别查看占比"></div></div></section></div>' +
     '<p class="note">生活费按 12 个月计。数字用于规划，示例周租、生活费和汇率均为假设。押金与预付租金另做现金安排，避免重复加总。实际收费及签证资金标准请另外核实。</p><div id="budgetrefs"></div>'
+  const chart = mountCosts($('#result'))
+  const update = () => updateMoney(chart)
   $('#schoolFee').onchange = (e) => {
     feeId = e.target.value
-    if (feeId) $('[name=tuition]').value = course(feeId).fee
+    if (feeId) {
+      $('[name=tuition]').value = course(feeId).fee
+      origins.tuition = '院校参考'
+    } else if (origins.tuition === '院校参考') origins.tuition = '保留值'
     update()
   }
   for (const el of document.querySelectorAll('.budget input'))
     el.oninput = () => {
+      origins[el.name] = '手动'
       if (el.name === 'tuition') $('#schoolFee').value = feeId = ''
       update()
     }
   update()
 }
-function update() {
+function updateMoney(chart) {
   let invalid = ''
   for (const [k, t] of fields) {
     const el = $('[name=' + k + ']')
+    const label = $('[data-origin=' + k + ']')
+    label.textContent = origins[k] || '示例'
+    label.dataset.example = String(!origins[k] || origins[k] === '示例')
     el.setAttribute('aria-invalid', String(!el.validity.valid))
     if (!el.validity.valid)
       invalid ||=
@@ -227,33 +265,18 @@ function update() {
   }
   $('#budgetrefs').innerHTML = refs([...(feeId ? course(feeId).refs : []), 'money', 'budget'])
   $('[data-do=saveMoney]').disabled = !!invalid
-  if (invalid) {
-    $('#result').textContent = invalid
-    return
-  }
-  const { total, cny, parts } = calculate(values)
-  $('#result').innerHTML =
+  $('.invalid-cost').hidden = !invalid
+  $('.invalid-cost').textContent = invalid
+  $('.cost-data').hidden = !!invalid
+  if (invalid) return
+  const result = calculate(values)
+  $('.cost-summary').innerHTML =
     '<h3>预计全年支出</h3><strong>A$ ' +
-    num(total) +
+    num(result.total) +
     '</strong><p>约合人民币 ' +
-    num(cny) +
-    ' 元</p><div class="segments">' +
-    parts
-      .map((v, i) => '<i class="b' + i + '" style="width:' + (v / (total || 1)) * 100 + '%"></i>')
-      .join('') +
-    '</div>' +
-    ['学费', '房租 × ' + values.weeks + ' 周', '生活费 × 12 个月', '其他支出']
-      .map(
-        (t, i) =>
-          '<div class="between"><span><b class="b' +
-          i +
-          '"></b>' +
-          t +
-          '</span><span>$ ' +
-          num(parts[i]) +
-          '</span></div>'
-      )
-      .join('')
+    num(result.cny) +
+    ' 元</p>'
+  chart(result, values.weeks)
 }
 export function saveBudget() {
   if (document.querySelector('.budget input:invalid')) {
@@ -264,8 +287,16 @@ export function saveBudget() {
     [
       '小梦 · 预算试算（非报价）',
       feeId ? title(course(feeId)) + ' · 2027' : '自定义',
-      ...fields.map(([k, t, u]) => t + ' ' + values[k] + ' ' + u),
-      $('#result').innerText,
+      ...fields.map(
+        ([k, t, u]) => t + ' ' + values[k] + ' ' + u + '（' + (origins[k] || '示例') + '）'
+      ),
+      $('.cost-summary').innerText,
+      ...[...document.querySelectorAll('.chart-legend button')].map((button) =>
+        [...button.children]
+          .map((el) => el.textContent)
+          .filter(Boolean)
+          .join('  ')
+      ),
       $('#tools .note').innerText,
       ...[...document.querySelectorAll('#budgetrefs a')].map((a) => a.href),
     ].join('\n'),

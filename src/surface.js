@@ -137,7 +137,10 @@ function bindPicking(canvas, camera, model, signal) {
     const r = canvas.getBoundingClientRect()
     vector.set((2 * (e.clientX - r.left)) / r.width - 1, 1 - (2 * (e.clientY - r.top)) / r.height)
     ray.setFromCamera(vector, camera)
-    return ray.intersectObjects(model.pick, false)[0]?.object.userData.id
+    return ray.intersectObjects(
+      model.pick.filter((mesh) => mesh.visible),
+      false
+    )[0]?.object.userData.id
   }
   canvas.addEventListener(
     'pointermove',

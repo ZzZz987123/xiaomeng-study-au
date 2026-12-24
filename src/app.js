@@ -67,7 +67,7 @@ function navigate(mode, extra) {
   }
   if (mode === 'home') render(extra?.append === true)
   else if (mode === 'atlas') atlas((scope) => navigate('directory', scope), extra)
-  else if (mode === 'money') money(extra?.inputs, course(extra?.selected?.[0]))
+  else if (mode === 'money') money(extra?.inputs, course(extra?.feeSource))
   else if (mode === 'directory') directory(extra)
   else tools[mode]()
   window.scrollTo(0, 0)
@@ -467,7 +467,12 @@ const commands = {
   resetPick: clearPick,
   compare: () => detail(selected()),
   detail: (ids) => detail(ids.split(',')),
-  estimate: (i) => navigate('money', chat.turns[i].a.ctx),
+  estimate: (i) => {
+    const { ctx, trace } = chat.turns[i].a
+    const single =
+      trace.route === 'catalog' && ctx.selected?.length === 1 ? ctx.selected[0] : undefined
+    navigate('money', { inputs: ctx.inputs || {}, feeSource: ctx.feeSource || single })
+  },
   resetMoney: () => money({}),
   saveMoney: saveBudget,
   saveCheck,
