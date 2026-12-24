@@ -93,7 +93,7 @@ const attribution =
   meta.edition +
   ' · CC BY 2.5 Australia · ' +
   meta.source +
-  ' · filtered and reorganised. ASCED 2001 · Australian Bureau of Statistics · Chinese labels added.'
+  ' · filtered and reorganised. ASCED 2001 · Australian Bureau of Statistics · Chinese labels added.\nAustralia outlines: Made with Natural Earth. 1:10m Admin 1, 5.1.1, simplified.'
 const licenseTag =
   '<template id="licenses">' +
   (licenses + '\n' + attribution).replaceAll('&', '&amp;').replaceAll('<', '&lt;') +

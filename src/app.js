@@ -1,3 +1,5 @@
+import { atlas, mapLink, mapScope } from './atlas.js'
+import { releaseView } from './surface.js'
 import { directory, nationalTools } from './directory.js'
 import { row, courseLink, nameOf, fieldKeys, nameFor } from './registry.js'
 import { playPreview, previewHtml, lookupSteps } from './reply-preview.js'
@@ -24,6 +26,7 @@ import {
 
 const modes = [
   ['home', '留学咨询', 'MessagesSquare'],
+  ['atlas', '地图选校', 'MapPin'],
   ['directory', '全澳院校', 'Globe'],
   ['catalog', '精研对比', 'University'],
   ['money', '预算计算', 'Calculator'],
@@ -54,6 +57,7 @@ let chat = blank(),
   pending = null,
   lastSubmit = null
 function navigate(mode, extra) {
+  releaseView()
   close()
   $('#home').hidden = mode !== 'home'
   $('#tools').hidden = mode === 'home'
@@ -62,6 +66,7 @@ function navigate(mode, extra) {
     else el.removeAttribute('aria-current')
   }
   if (mode === 'home') render(extra?.append === true)
+  else if (mode === 'atlas') atlas((scope) => navigate('directory', scope), extra)
   else if (mode === 'money') money(extra?.inputs, course(extra?.selected?.[0]))
   else if (mode === 'directory') directory(extra)
   else tools[mode]()
@@ -86,6 +91,7 @@ function actions(a, i) {
     : ''
   return (
     links +
+    mapLink(a.directory) +
     (list[a.action] || '') +
     btn('copy', '复制回答', 'Copy', 'plain', i) +
     btn('explain', '回答依据', 'BookOpenCheck', 'plain', i)
@@ -383,6 +389,8 @@ function referral(i) {
 }
 const commands = {
   ...nationalTools,
+  atlas: () => navigate('atlas'),
+  answerAtlas: (value) => navigate('atlas', mapScope(value)),
   directory: () => navigate('directory', {}),
   openDirectory: (i) => navigate('directory', chat.turns[i].a.directory),
   home: () => {
