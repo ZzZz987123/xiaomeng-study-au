@@ -55,7 +55,11 @@ const packet = registryBase64()
 const bytes = Buffer.from(packet, 'base64'),
   decoded = gunzipSync(bytes)
 assert.equal(JSON.parse(decoded).codes.length, meta.courseCount * 7)
-assert.equal(snapshotHash([getProviders(), allRows()]), snapshotDigest, 'Registry round trip failed')
+assert.equal(
+  snapshotHash([getProviders(), allRows()]),
+  snapshotDigest,
+  'Registry round trip failed'
+)
 assert.ok(!code.includes(packet.slice(0, 80)), 'Duplicate registry inside app')
 const poster = readFileSync('src/koala.webp')
 assert.equal(poster.subarray(8, 12).toString(), 'WEBP')
@@ -68,7 +72,9 @@ const tokens = {
   date: persona.updated.replaceAll('-', '.'),
 }
 const notices = [
-  ...new Set(inputs.map((p) => p.match(/^node_modules\/((?:@[^/]+\/)?[^/]+)/)?.[1]).filter(Boolean)),
+  ...new Set(
+    inputs.map((p) => p.match(/^node_modules\/((?:@[^/]+\/)?[^/]+)/)?.[1]).filter(Boolean)
+  ),
 ]
 const licenses = notices
   .map((name) => {
@@ -92,10 +98,12 @@ const licenseTag =
   '<template id="licenses">' +
   (licenses + '\n' + attribution).replaceAll('&', '&amp;').replaceAll('<', '&lt;') +
   '</template>'
-const blob = (id, b64) => '<script type="application/octet-stream" id="' + id + '">' + b64 + '</script>'
+const blob = (id, b64) =>
+  '<script type="application/octet-stream" id="' + id + '">' + b64 + '</script>'
+const css = ['theme', 'interactions'].map((name) => read('src/' + name + '.css')).join('\n')
 const html = read('src/shell.html')
   .replace(/§(\w+)/g, (_, key) => tokens[key] || icon(key, key === 'ArrowUp' ? 24 : 18))
-  .replace('/*STYLE*/', () => read('src/theme.css'))
+  .replace('/*STYLE*/', () => css)
   .replace(
     '<!--PACKETS-->',
     () => blob('cricos-gz', packet) + blob('app-gz', compressed.toString('base64')) + licenseTag
@@ -126,7 +134,7 @@ const metrics = {
   },
   poster: { bytes: poster.length, uri: size(tokens.poster) },
   bootstrap: size(bootCode),
-  css: size(read('src/theme.css')),
+  css: size(css),
   modules: notices,
   applicationInputs: breakdown(app),
   bootstrapInputs: breakdown(boot),

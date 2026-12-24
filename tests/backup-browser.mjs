@@ -6,7 +6,10 @@ const upload = async (cmd, body, name = '小梦.json') => {
   await chooser.setFiles({ name, mimeType: 'application/json', buffer: Buffer.from(body) })
 }
 const toast = async (token) =>
-  p.waitForFunction((msg) => document.querySelector('#toast.show')?.textContent.includes(msg), token)
+  p.waitForFunction(
+    (msg) => document.querySelector('#toast.show')?.textContent.includes(msg),
+    token
+  )
 const answers = () => p.locator('.answer').allInnerTexts()
 const checkStorage = async () => {
   const data = await p.evaluate(async () => [
@@ -132,6 +135,9 @@ try {
     button.click()
     button.click()
   })
+  assert.equal(await p.locator('.preview').count(), 1)
+  assert.equal(await p.locator('.answer').count(), 0)
+  await p.locator('.answer').waitFor()
   assert.equal(await p.locator('.answer').count(), 1)
   await checkStorage()
   await p.reload()

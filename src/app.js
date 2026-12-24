@@ -1,5 +1,6 @@
 import { directory, nationalTools } from './directory.js'
 import { row, courseLink, nameOf, fieldKeys, nameFor } from './registry.js'
+import { playPreview, previewHtml, lookupSteps } from './reply-preview.js'
 import { consultTurn } from './backup.js'
 import { emptyProfile, profileSummary } from './profile.js'
 import { saveBackup, chooseBackup } from './backup-ui.js'
@@ -48,8 +49,9 @@ $('#guides').innerHTML = persona.guides
   .join('')
 const blank = () => ({ turns: [], profile: emptyProfile(), ctx: {}, draft: '', restart: true })
 const history = []
+let displayedHistory = []
 let chat = blank(),
-  busy = false,
+  pending = null,
   lastSubmit = null
 function navigate(mode, extra) {
   close()
@@ -108,33 +110,50 @@ function answerHtml({ q, a }, i) {
 }
 function render(append = false) {
   const last = homeScreen ? null : chat.turns.at(-1)
-  $('#home').classList.toggle('chat', !!last)
-  $('.hero').hidden = !!last
-  $('#conversation').hidden = !last
-  $('#examples').hidden = !!last
+  const reading = !!(last || pending)
+  $('#home').classList.toggle('chat', reading)
+  $('.hero').hidden = reading
+  $('#conversation').hidden = !reading
+  $('#examples').hidden = reading
+  $('#send').disabled = !!pending
+  $('[data-do=profile]').disabled = !!pending
+  $('[data-do=picker]').disabled = !!pending
+  $('[data-do=export]').disabled = !last || !!pending
+  $('.hotkey').textContent = pending ? '可先写下一条' : 'Enter 发送'
   const label = profileSummary(chat.profile)
   $('[data-do=profile] span').textContent = label || '填写背景'
   $('[data-do=profile]').title = label
+  renderTurns(last, append)
+  $input.placeholder = pending
+    ? '可以先写下一个问题…'
+    : last
+      ? '继续提问…'
+      : innerWidth <= 680
+        ? '聊聊你的背景、目标院校或预算…'
+        : '试试“悉大护理硕士”或“昆士兰科技大学学什么专业”…'
+  if ($input.value !== chat.draft) $input.value = chat.draft
+  fit()
+}
+function renderTurns(last, append) {
   const root = $('#messages')
-  if (last) {
-    const partial = append && root.querySelectorAll('.turn').length === chat.turns.length - 1
-    root.querySelector('.follow')?.remove()
-    if (!partial) root.replaceChildren()
-    const turns = partial
-      ? answerHtml(last, chat.turns.length - 1)
-      : chat.turns.map(answerHtml).join('')
+  root.querySelector('.preview')?.remove()
+  root.querySelector('.follow')?.remove()
+  if (!last && !pending) {
+    root.replaceChildren()
+    return
+  }
+  const before = chat.turns.length - (pending ? 0 : 1)
+  if (!append || root.childElementCount !== before) {
+    root.innerHTML = chat.turns.map(answerHtml).join('')
+  } else if (last && !pending) {
+    root.insertAdjacentHTML('beforeend', answerHtml(last, before))
+  }
+  if (pending) root.append(pending.element)
+  else
     root.insertAdjacentHTML(
       'beforeend',
-      turns + '<div class="follow">' + last.a.follow.map(followButton).join('') + '</div>'
+      '<div class="follow">' + last.a.follow.map(followButton).join('') + '</div>'
     )
-  } else root.replaceChildren()
-  $input.placeholder = last
-    ? '继续提问…'
-    : innerWidth <= 680
-      ? '聊聊你的背景、目标院校或预算…'
-      : '试试“悉大护理硕士”或“昆士兰科技大学学什么专业”…'
-  $input.value = chat.draft
-  fit()
 }
 function fit() {
   $input.style.height = 'auto'
@@ -164,14 +183,15 @@ function send(raw) {
     notice('请先输入想咨询的问题')
     return
   }
-  if (busy) return
+  if (pending) {
+    notice('上一条回答即将显示，请稍候再发送。')
+    return
+  }
   const now = performance.now()
   if (lastSubmit?.chat === chat && lastSubmit.q === q && now - lastSubmit.time < 450) {
     notice('这条问题刚刚已发送。')
     return
   }
-  busy = true
-  $('#send').disabled = true
   try {
     const a = consultTurn(q, chat.profile, chat.ctx)
     if (a.trace.ruleId === 'safe.privacy') {
@@ -183,24 +203,60 @@ function send(raw) {
       $input.focus()
       return
     }
-    if (chat.turns.length === 0) history.unshift(chat)
-    chat.turns.push({ q, a, profile: { ...chat.profile }, restart: chat.restart })
-    chat.restart = false
-    chat.ctx = a.ctx
+    const turn = { q, a, profile: { ...chat.profile }, restart: chat.restart }
+    const template = document.createElement('template')
+    template.innerHTML = previewHtml(turn)
+    const element = template.content.firstElementChild
+    const request = { turn, element, draft: chat.draft, owner: chat }
+    request.player = playPreview(element, () => commitReply(request))
+    pending = request
     lastSubmit = { chat, q, time: now }
     chat.draft = ''
     homeScreen = false
     navigate('home', { append: true })
     lastTop()
   } catch (err) {
+    stopReply()
+    render()
     console.error('Consultation failed', err?.name, err?.message)
     notice('本次检索未完成，可重试或从院校库查询。')
-  } finally {
-    busy = false
-    $('#send').disabled = false
   }
 }
+function commitReply(request) {
+  if (request !== pending || request.owner !== chat) return
+  const { turn, element } = request
+  const visible = !$('#home').hidden && element.getBoundingClientRect().bottom > 120
+  const returnFocus = element.contains(document.activeElement)
+  pending = null
+  if (!chat.turns.length) history.unshift(chat)
+  chat.turns.push(turn)
+  chat.restart = false
+  chat.ctx = turn.a.ctx
+  render(true)
+  if ($('#modal[open] [data-do=sessionJSON]')) showHistory()
+  if (visible && !$('#modal').open) {
+    lastTop()
+    if (returnFocus) $input.focus({ preventScroll: true })
+  }
+}
+function stopReply() {
+  if (!pending) return
+  pending.player.stop()
+  chat.draft ||= pending.draft || pending.turn.q
+  pending = null
+  lastSubmit = null
+}
+function cancelReply() {
+  stopReply()
+  homeScreen = !chat.turns.length
+  render()
+  $input.focus({ preventScroll: true })
+  if (homeScreen) window.scrollTo(0, 0)
+  else lastTop()
+  notice('已取消，这一条未写入记录。')
+}
 function newChat() {
+  stopReply()
   homeScreen = true
   chat = blank()
   navigate('home')
@@ -212,13 +268,15 @@ function resume(i) {
     showHistory()
     return
   }
+  stopReply()
   homeScreen = false
   chat = session
   navigate('home')
   lastTop()
 }
 function showHistory() {
-  const items = history
+  displayedHistory = history.slice()
+  const items = displayedHistory
     .map(
       (c, i) =>
         '<div class="record">' +
@@ -248,7 +306,7 @@ function about() {
     '关于小梦',
     '<p>小梦是面向中国学生的澳洲留学咨询助手。全澳院校覆盖 CRICOS 的 1,543 个机构代码和 24,917 条未标记过期的课程。精研对比另含 ' +
       courses.length +
-      ' 个硕士项目的学术路径和参考学费。</p><h3>回答从哪里来</h3><p>页面在本机完成意图识别、课程检索与预算计算。开发端的 LangGraph 使用同一套问答内核。答案依据已整理的官方资料，不连接实时大模型。全国名录为 2026-12-01 快照，精研资料核对日期为 ' +
+      ' 个硕士项目的学术路径和参考学费。</p><h3>回答从哪里来</h3><p>页面在本机完成意图识别、课程检索与预算计算。开发端的 LangGraph 使用同一套问答内核。回答前用约 3 秒展示本次匹配信息，可点“立即查看”。答案依据已整理的官方资料，不连接实时大模型。全国名录为 2026-12-01 快照，精研资料核对日期为 ' +
       persona.updated +
       '，较早版本会单独标注。</p><h3>何时需要人工核实</h3><p>申请资格、录取结果、移民个案和实时数据需要向学校或有资格的专业人士确认。点击来源会联网打开官网。这里没有在线人工客服。</p><p>默认仅在本页内存中保存对话、背景和清单，刷新后清空。手动下载的备份是本地明文文件，请勿输入证件、账号或联系方式。</p><div class="actions">' +
       btn('library', '查看资料来源', 'BookOpen') +
@@ -266,47 +324,25 @@ function library() {
 }
 function explain(i) {
   const { a } = chat.turns[i]
-  const routes = {
-    directory: '核对 CRICOS 注册课程、学历及教学州，区分登记与录取条件',
-    catalog: '匹配学校与项目，查找课程记录',
-    guide: '查找相应主题的留学指南',
-    budget: '识别费用单位并执行预算计算',
-    safe: '检查适用范围，处理问候或转人工核实',
-  }
-  const { priority, ruleId, reason, entities: e } = a.trace
-  const labels = {
-    tuition: '学费',
-    rent: '周租',
-    weeks: '周数',
-    living: '月生活费',
-    rate: '汇率',
-    other: '其他费用',
-  }
-  const facts = [
-    e.schools?.length ? '机构 ' + e.schools.join('、') : '',
-    e.programs?.map(course).filter(Boolean).map(title).join('、'),
-    e.courseCodes?.join('、'),
-    e.cricos?.join('、'),
-    e.discipline,
-    e.level,
-    e.region,
-    e.years?.map((y) => y + ' 年').join('、'),
-    e.budget?.map((k) => labels[k]).join('、'),
-  ].filter(Boolean)
-  const methods = [
-    facts.length ? '识别到 ' + facts.join(' · ') : routes[a.trace.route],
-    'P' + priority + ' · ' + ruleId + ' ｜ ' + reason,
-    a.refs.length ? '可打开下列资料，核实适用对象和日期。' : '本条没有引用录取或政策结论。',
-  ]
+  const { priority, ruleId, reason } = a.trace
+  const steps = lookupSteps(a)
   dialog(
     '回答依据',
-    '<p>本地咨询 · ' +
-      persona.updated +
-      '</p><ol>' +
-      methods.map((t) => '<li>' + esc(t) + '</li>').join('') +
-      '</ol>' +
+    '<p>本次查找和计算均在本机完成。下方列出匹配条件与参考资料。</p><ol class="explained">' +
+      steps
+        .map(([, label, note]) => '<li><b>' + esc(label) + '</b><p>' + esc(note) + '</p></li>')
+        .join('') +
+      '</ol><p class="rule-note">' +
+      esc(reason) +
+      '<br><small>P' +
+      priority +
+      ' · ' +
+      esc(ruleId) +
+      '</small></p>' +
       refs(a.refs) +
-      '<p class="note">部分官网需切换到国际生并选择入学年份。费用为当时公示的参考值，链接中的实时页面可能已更新。</p>'
+      (a.refs.length
+        ? '<p class="note">链接会联网打开原文。请核对国际学生类别、适用年份和课程路径。</p>'
+        : '')
   )
 }
 function referral(i) {
@@ -325,7 +361,9 @@ function referral(i) {
     '咨询对象　' + offices,
     '待核实问题　' + q,
     '相关项目　' +
-      (a.directory?.shown?.map((id) => nameOf(row(id)[1]) + ' ' + row(id)[2] + ' ' + id).join('、') ||
+      (a.directory?.shown
+        ?.map((id) => nameOf(row(id)[1]) + ' ' + row(id)[2] + ' ' + id)
+        .join('、') ||
         (a.ctx.selected || []).map((id) => title(course(id))).join('、') ||
         '请补充具体学校及课程'),
     ...prompts.map((s, j) => j + 1 + '. ' + s),
@@ -355,6 +393,8 @@ const commands = {
     }
   },
   new: newChat,
+  cancelReply,
+  skipReply: () => pending?.player.reveal(),
   catalog: () => navigate('catalog'),
   money: () => navigate('money'),
   check: () => navigate('check'),
@@ -379,16 +419,18 @@ const commands = {
     close()
     render()
   },
-  resume,
+  resume: (i) => resume(history.indexOf(displayedHistory[i])),
   sessionJSON: () => saveBackup('sessions', history),
   sessionRestore: () => chooseBackup('sessions', history, resume),
   checkJSON: () => saveBackup('checklist', checklistState()),
   checkRestore: () => chooseBackup('checklist'),
   delete: (i) => {
-    if (!history[i]) return
-    const [c] = history.splice(Number(i), 1)
+    const index = history.indexOf(displayedHistory[i])
+    if (index < 0) return
+    const [c] = history.splice(index, 1)
     if (c === lastSubmit?.chat) lastSubmit = null
     if (c === chat) {
+      stopReply()
       homeScreen = true
       chat = blank()
       render()
@@ -440,7 +482,8 @@ document.addEventListener('click', (e) => {
   if (button && !button.disabled) commands[button.dataset.do]?.(button.dataset.v)
   if (e.target === $('#modal') && e.target.matches('dialog[open]')) {
     const b = e.target.getBoundingClientRect()
-    if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) close()
+    if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)
+      close()
   }
 })
 $('#composer').onsubmit = (e) => {

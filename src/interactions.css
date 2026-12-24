@@ -1,0 +1,29 @@
+/* Local evidence preview. A result remains out of the DOM until it is ready. */
+.lookup{min-width:0;flex:1;background:linear-gradient(120deg,#fff 58%,#f5faff);border:1px solid #d9e8ff;border-radius:6px 24px 24px;box-shadow:var(--shade);padding:20px 26px}
+.lookup h3{display:flex;align-items:center;gap:8px;font-size:17px}
+.lookup h3 svg{color:var(--blue)}
+.lookup .between>span{color:#607da5;font-size:12px;letter-spacing:1px}
+.lookup-steps{margin:12px 0 16px;display:grid;gap:5px}
+.lookup-line{min-height:37px;display:grid;align-items:center;grid-template-columns:30px 106px minmax(0,1fr);gap:10px;transition:opacity .25s,color .25s;opacity:0}
+.lookup-line.show{opacity:1}
+.lookup-line strong{font-size:14px}
+.lookup-line small{color:#4b6483;font-size:14px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.lookup-line>span{background:#ecf9f5;border-radius:50%;width:29px;aspect-ratio:1;display:grid;place-items:center;color:#168579}
+.lookup-line.current strong{color:var(--blue)}
+.lookup-line.current>span{background:#e4eeff;color:var(--blue)}
+.lookup .between{gap:16px}
+.lookup-track{flex:1;background:#e6effc;height:4px;border-radius:8px;overflow:hidden}
+.lookup-track i{display:block;height:100%;background:linear-gradient(90deg,#78d7d6,#356aff);border-radius:8px;transform-origin:left;animation:route var(--duration) linear both}
+@keyframes route{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+.explained{padding-left:22px;margin-block:16px}
+.explained b{color:var(--blue);font-size:14px}
+.explained li p{margin:2px 0}
+.rule-note{background:#f2f7ff;padding:10px 14px;border-radius:14px;color:#48658d}
+.rule-note small{color:#607a99}
+@media(max-width:680px){
+ .lookup{padding:15px}.lookup h3{font-size:15px}.lookup .between{gap:10px}.lookup .between>span{letter-spacing:0;font-size:11px}
+ .lookup-line{grid-template-columns:28px minmax(0,1fr);gap:0 10px;min-height:49px}.lookup-line>span{grid-row:1/3}.lookup-line small{font-size:12.5px}
+ .lookup .soft{padding:6px 9px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){.lookup-track i{animation:none}.lookup-track{visibility:hidden}}
+
