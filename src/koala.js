@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { travelScene, globeControl } from './travel.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
 // A single orthographic scene, in model space. The camera faces +Z-facing surfaces.
@@ -74,7 +75,12 @@ function makeKoala(scene) {
   const pos = skull.attributes.position
   for (let i = 0; i < pos.count; i++) {
     const y = pos.getY(i)
-    pos.setXYZ(i, pos.getX(i) * (1.132 - 0.12 * y), y * 0.98 - 0.004, pos.getZ(i) * (0.868 - 0.101 * y))
+    pos.setXYZ(
+      i,
+      pos.getX(i) * (1.132 - 0.12 * y),
+      y * 0.98 - 0.004,
+      pos.getZ(i) * (0.868 - 0.101 * y)
+    )
   }
   skull.computeVertexNormals()
   mesh(head, skull, fur, 0, 0, 0)
@@ -128,7 +134,14 @@ function makeKoala(scene) {
   oval(cap, navy, 0, -0.058, 0, 0.765, 0.212, 0.68)
   const ring = mesh(cap, new T.CylinderGeometry(0.716, 0.736, 0.21, 64), navy, 0, 0.042, 0)
   ring.scale.z = 0.89
-  const top = mesh(cap, new RoundedBoxGeometry(1.61, 0.104, 1.61, 4, 0.044), mat(0x203b7e), 0, 0.177, 0)
+  const top = mesh(
+    cap,
+    new RoundedBoxGeometry(1.61, 0.104, 1.61, 4, 0.044),
+    mat(0x203b7e),
+    0,
+    0.177,
+    0
+  )
   top.rotation.y = 0.785
   oval(cap, gold, 0, 0.242, 0, 0.103, 0.039, 0.103)
   const tassel = group(cap)
@@ -145,8 +158,14 @@ function makeKoala(scene) {
     0.026
   )
   oval(tassel, gold, -0.936, -0.256, 0.533, 0.068, 0.082, 0.068)
-  mesh(tassel, new T.CylinderGeometry(0.047, 0.094, 0.274, 24), gold, -0.944, -0.423, 0.56).rotation.z =
-    -0.09
+  mesh(
+    tassel,
+    new T.CylinderGeometry(0.047, 0.094, 0.274, 24),
+    gold,
+    -0.944,
+    -0.423,
+    0.56
+  ).rotation.z = -0.09
   const waving = group(body, 0.93, -0.876, 0.34)
   oval(waving, blue, 0.055, 0.23, 0.03, 0.262, 0.48, 0.256, -0.13)
   oval(waving, mat(0x417bfd), 0.096, 0.556, 0.043, 0.277, 0.128, 0.269, -0.08)
@@ -169,7 +188,11 @@ export function mountKoala(container) {
     poster.hidden = false
   }
   try {
-    const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true })
+    const gl = canvas.getContext('webgl2', {
+      alpha: true,
+      antialias: true,
+      premultipliedAlpha: true,
+    })
     if (!gl) {
       fallback()
       return
@@ -180,9 +203,19 @@ export function mountKoala(container) {
     return
   }
   const scene = new T.Scene(),
-    camera = new T.OrthographicCamera(-2.22, 2.22, 1.76, -1.43, 0.1, 30)
+    camera = new T.OrthographicCamera(-2.9, 2.9, 1.9, -1.42, 0.1, 30)
   camera.position.set(0, 0, 9)
-  const model = makeKoala(scene)
+  const mascot = group(scene, 1.13, -0.01, 0.45)
+  mascot.scale.setScalar(0.96)
+  const model = makeKoala(mascot)
+  let animateTravel
+  try {
+    animateTravel = travelScene(scene)
+  } catch {
+    renderer.dispose()
+    fallback()
+    return
+  }
   scene.add(new T.HemisphereLight(0xffffff, 0xffe3ff, 1.56))
   function light(color, intensity, x, y, z) {
     const l = new T.DirectionalLight(color, intensity)
@@ -193,7 +226,7 @@ export function mountKoala(container) {
   light(0xcde4ff, 1.13, 3, 2, 2)
   light(0xe0f3ff, 2.9, 3, 4, -3)
   renderer.setPixelRatio(1)
-  renderer.setSize(896, 644, false)
+  renderer.setSize(1044, 598, false)
   let mouseX = 0,
     mouseY = 0,
     active = false,
@@ -201,6 +234,9 @@ export function mountKoala(container) {
     last = 0,
     cheer = -6000
   let lost = false
+  const orbit = globeControl(container.parentElement.querySelector('.globe-hit'), () => {
+    if (!lost && reduced.matches) draw(0)
+  })
   const move = (e) => {
     if (lost || !active || reduced.matches) return
     const rect = container.getBoundingClientRect()
@@ -210,13 +246,16 @@ export function mountKoala(container) {
   }
   function draw(now = 0) {
     const t = now / 1000
-    const energy = Math.max(0, 1 - (now - cheer) / 1450)
+    const energy = reduced.matches ? 0 : Math.max(0, 1 - (now - cheer) / 1450)
+    const [angle, hover] = orbit.frame(reduced.matches)
+    animateTravel(t, angle, hover, energy)
     model.head.rotation.y += (-0.108 + mouseX * 0.265 - model.head.rotation.y) * 0.14
     model.head.rotation.x += (mouseY * 0.128 - model.head.rotation.x) * 0.14
     model.head.rotation.z = -0.051 + 0.031 * Math.sin(t * 1.68) + energy * 0.1
     model.body.position.y =
       -0.286 + 0.028 * Math.sin(t * 2.1) + energy * Math.abs(Math.sin(7 * t)) * 0.17
-    model.waving.rotation.z = -0.835 + (0.129 + energy * 0.32) * Math.sin(t * (energy > 0 ? 11 : 3.4))
+    model.waving.rotation.z =
+      -0.835 + (0.129 + energy * 0.32) * Math.sin(t * (energy > 0 ? 11 : 3.4))
     model.tassel.rotation.x = 0.025 * Math.cos(t * 3.1)
     for (const eye of model.eyes)
       eye.scale.y = 1 - 0.92 * Math.pow(Math.max(0, Math.sin(t * 1.61 - 1.9)), 115)
@@ -252,6 +291,7 @@ export function mountKoala(container) {
   canvas.addEventListener('webglcontextlost', () => {
     lost = true
     active = false
+    orbit.dispose()
     observer.disconnect()
     cancelAnimationFrame(frame)
     container.removeEventListener('click', cheerUp)
