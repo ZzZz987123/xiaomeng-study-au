@@ -1,8 +1,10 @@
 # 小梦 · 澳洲留学咨询智能体
 
+[在线体验小梦](https://zzzz987123.github.io/xiaomeng-study-au/) · [下载离线 HTML](https://raw.githubusercontent.com/ZzZz987123/xiaomeng-study-au/main/docs/index.html)
+
 ## 快速演示
 
-交付包根目录的“小梦-澳洲留学咨询智能体.html”包含程序、知识库、3D 角色和所需的运行库。解压后在 Chrome 或 Edge 中打开即可，不需要安装下列开发工具。访问原文链接时需要联网。学生证件、真实姓名和联系方式不应输入咨询框。对话只保存在当前页面内存，请在离开前自行导出所需内容。
+仓库中的 `docs/index.html`包含程序、知识库、3D 角色和所需的运行库。解压后在 Chrome 或 Edge 中打开即可，不需要安装下列开发工具。访问原文链接时需要联网。学生证件、真实姓名和联系方式不应输入咨询框。对话只保存在当前页面内存，请在离开前自行导出所需内容。
 
 ### 试用三个场景
 
@@ -45,3 +47,7 @@
 - `src/registry-data.js` 随源码附带，普通复现不需要原始 CSV。需要重做同版数据时，核对 `registry-meta.json` 的摘要，将 inst.csv、courses.csv、cloc.csv 放在同一目录，运行 `python import-registry.py 数据目录`。它调用 `scripts/pack-registry.mjs` 生成列式数据。更换快照时须重新核对版本、别名、过滤标准、摘要和独立参考结果。
 - 单文件网页体积上限 1 MiB。网页内嵌一份名录，通过 `registry-table.js` 首次读取并缓存。应用与名录共用解压器，禁止自动联网。访问原文由用户点击链接触发。
 - 默认不保存对话和清单。可从“会话记录”和“申请清单”分别导出、恢复 JSON。会话只备份问题和已选背景，导入前做格式与隐私检查，再重新生成回答。文件未加密，请勿共享。单文件上限 2 MiB、100 段会话、每段 200 轮、总计 500 轮，每条问题不超过 500 字符。清单只有 14 个有效步骤标识。
+
+## 更新公开网页
+
+GitHub Pages 发布 main 分支的 docs 目录。更新源码后运行 `npm run build`，将 `dist/小梦.html` 复制为 `docs/index.html` 并提交。请勿上传个人信息、对话备份或本机测试目录。
